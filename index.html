@@ -1,42 +1,70 @@
 <!doctype html>
 <html lang="mr"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ग्रामपंचायत MIS पोर्टल</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--nv:#0d2b5e;--bl:#1565c0;--bg:#f2f5fa;--cd:#fff;--bd:#d9e1ee;--tx:#1b2430;--mu:#667085;--ok:#1b8a4b;--er:#c62828;--am:#b26a00}
-*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans Devanagari","Mangal","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--tx);font-size:14px}
-header{background:var(--nv);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-header h1{font-size:17px;margin:0;flex:1;min-width:200px}
-header .who{font-size:12.5px;opacity:.9}
+:root{--nv:#0b2a5b;--nv2:#123b7a;--bl:#1d5fd1;--ac:#f59e0b;--bg:#eef2f8;--cd:#fff;--bd:#dde5f1;--tx:#17212f;--mu:#64748b;--ok:#15803d;--er:#c62828;--am:#b45309;--sh:0 1px 2px rgba(15,35,70,.06),0 6px 20px rgba(15,35,70,.06)}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:"Noto Sans Devanagari","Mangal","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--tx);font-size:14px;line-height:1.5}
+header{background:linear-gradient(120deg,var(--nv),var(--nv2));color:#fff;padding:12px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;box-shadow:0 2px 12px rgba(11,42,91,.25);position:sticky;top:0;z-index:20;border-bottom:3px solid var(--ac)}
+.brand{display:flex;align-items:center;gap:11px;flex:1;min-width:230px}
+.logo{width:40px;height:40px;border-radius:11px;background:#fff;color:var(--nv);display:grid;place-items:center;font-size:22px;box-shadow:inset 0 0 0 2px var(--ac)}
+header h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}header h1 small{display:block;font-weight:400;font-size:11.5px;opacity:.8;margin-top:1px}
+header .who{font-size:12.5px;opacity:.95;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 button,select,input{font:inherit}
-button{cursor:pointer;border:0;border-radius:8px;padding:8px 14px;background:var(--bl);color:#fff}
-button.o{background:#fff;color:var(--nv);border:1px solid var(--bd)}button.g{background:#e8eef9;color:var(--nv)}button.r{background:var(--er)}
-nav{display:flex;gap:6px;padding:10px 16px 0;flex-wrap:wrap}
-nav button{background:#e8eef9;color:var(--nv)}nav button.on{background:var(--nv);color:#fff}
-main{padding:12px 16px 40px;max-width:1500px;margin:0 auto}
-.card{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
-.card h2{font-size:15px;margin:0 0 10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
-.k{background:#f7f9fd;border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
-.k .l{font-size:12px;color:var(--mu)}.k .v{font-size:22px;font-weight:700;color:var(--nv);margin-top:2px}
-.k .s{font-size:11.5px;color:var(--mu);margin-top:3px;line-height:1.5}
-.k.m .v{font-size:19px}
-.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-.bar label{font-size:12.5px;color:var(--mu);display:flex;gap:6px;align-items:center}
-select,input[type=text],input[type=password],input[type=search]{padding:7px 9px;border:1px solid var(--bd);border-radius:8px;background:#fff;max-width:100%}
-.tw{overflow:auto;max-height:70vh;border:1px solid var(--bd);border-radius:10px}
+button{cursor:pointer;border:0;border-radius:9px;padding:8px 15px;background:var(--bl);color:#fff;font-weight:600;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}button:active{transform:none}
+button.o{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);box-shadow:none}
+button.g{background:#e6eefc;color:var(--nv);box-shadow:none}button.r{background:var(--er)}
+nav{display:flex;gap:4px;padding:14px 22px 0;flex-wrap:wrap;max-width:1560px;margin:0 auto}
+nav button{background:transparent;color:var(--mu);border-radius:10px 10px 0 0;box-shadow:none;padding:10px 18px;border-bottom:3px solid transparent;font-weight:600}
+nav button:hover{background:#e3ebf8;transform:none;filter:none}
+nav button.on{background:var(--cd);color:var(--nv);border-bottom-color:var(--ac);box-shadow:0 -2px 10px rgba(15,35,70,.06)}
+main{padding:0 22px 48px;max-width:1560px;margin:0 auto}
+nav+main{background:transparent}
+main>.card:first-child,main>.bar:first-child{margin-top:16px}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:var(--sh)}
+.card h2{font-size:15.5px;margin:0 0 14px;color:var(--nv);font-weight:700;display:flex;align-items:center;gap:8px}
+.card h2::before{content:"";width:4px;height:18px;border-radius:3px;background:var(--ac)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:12px}
+.k{background:linear-gradient(180deg,#fff,#f6f9ff);border:1px solid var(--bd);border-radius:12px;padding:13px 15px;position:relative;overflow:hidden}
+.k::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--bl)}
+.k:nth-child(3n+2)::before{background:#0ea5a4}.k:nth-child(3n)::before{background:var(--ac)}
+.k .l{font-size:12.5px;color:var(--mu);font-weight:500}.k .v{font-size:25px;font-weight:700;color:var(--nv);margin-top:3px;letter-spacing:-.3px}
+.k .s{font-size:11.5px;color:var(--mu);margin-top:4px;line-height:1.55}.k.m .v{font-size:21px}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:16px 0 4px;padding:12px 14px;background:var(--cd);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh)}
+.card .bar{box-shadow:none;margin:0 0 14px;background:#f6f9ff}
+.bar label{font-size:12.5px;color:var(--mu);display:flex;gap:7px;align-items:center;font-weight:500}
+select,input[type=text],input[type=password],input[type=search]{padding:8px 11px;border:1px solid #cfd9ea;border-radius:9px;background:#fff;max-width:100%;color:var(--tx);outline:none;transition:.15s}
+select:focus,input:focus{border-color:var(--bl);box-shadow:0 0 0 3px rgba(29,95,209,.15)}
+.tw{overflow:auto;max-height:68vh;border:1px solid var(--bd);border-radius:11px}
 table{border-collapse:collapse;width:100%;font-size:13px;background:#fff}
-th,td{border-bottom:1px solid var(--bd);padding:6px 9px;text-align:right;white-space:nowrap}
-th{background:#eaf0fb;position:sticky;top:0;z-index:1;text-align:center;color:var(--nv)}
-td:first-child,th:first-child{text-align:center}td.t,th.t{text-align:left}
-tr.tot td{background:#fff8e1;font-weight:700}
-tr.stale td.upd{color:var(--am)}
-.login{max-width:380px;margin:60px auto}
-.login input{width:100%;margin:4px 0 12px}
-.err{color:var(--er);font-size:13px;margin-top:6px;min-height:18px}.note{color:var(--mu);font-size:12px;line-height:1.6}
-.pill{display:inline-block;background:#e8eef9;color:var(--nv);border-radius:20px;padding:2px 10px;font-size:12px}
+th,td{border-bottom:1px solid #e9eff8;padding:8px 11px;text-align:right;white-space:nowrap}
+th{background:linear-gradient(180deg,#eaf1fd,#e0e9f9);position:sticky;top:0;z-index:1;text-align:center;color:var(--nv);font-weight:700;font-size:12.5px}
+tbody tr:nth-child(even) td{background:#fafcff}tbody tr:hover td{background:#eef4ff}
+td:first-child,th:first-child{text-align:center;color:var(--mu)}td.t,th.t{text-align:left}
+td.t{font-weight:600;color:var(--tx)}
+tr.tot td{background:#fff4d6!important;font-weight:700;color:#5b3b00;border-top:2px solid var(--ac)}
+tr.stale td.upd{color:var(--am);font-weight:600}
+.login-wrap{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr;background:var(--nv)}
+.hero{background:radial-gradient(circle at 20% 15%,#1f56b3 0,transparent 55%),linear-gradient(135deg,#0b2a5b,#0a1f45);color:#fff;padding:56px 54px;display:flex;flex-direction:column;justify-content:center;gap:18px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-90px;bottom:-90px;width:320px;height:320px;border-radius:50%;border:48px solid rgba(245,158,11,.14)}
+.hero .logo{width:62px;height:62px;font-size:34px;border-radius:16px}
+.hero h1{font-size:30px;line-height:1.25;margin:0;font-weight:700}.hero p{margin:0;opacity:.85;font-size:15px;max-width:480px}
+.hero ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:9px;font-size:14px;opacity:.92}.hero li::before{content:"✔";color:var(--ac);margin-right:9px;font-weight:700}
+.pane{background:var(--bg);display:grid;place-items:center;padding:30px}
+.login{width:100%;max-width:380px;background:#fff;border:1px solid var(--bd);border-radius:18px;padding:30px 28px;box-shadow:0 18px 50px rgba(11,42,91,.14)}
+.login h2{margin:0 0 4px;font-size:20px;color:var(--nv)}.login h2::before{display:none}.login .sub{color:var(--mu);font-size:13px;margin-bottom:18px}
+.login label{font-size:12.5px;font-weight:600;color:#33415c}.login input{width:100%;margin:5px 0 14px;padding:11px 12px;font-size:15px}
+.login button{width:100%;padding:12px;font-size:15px;background:linear-gradient(120deg,var(--bl),var(--nv2))}
+.err{color:var(--er);font-size:13px;margin-top:10px;min-height:20px;line-height:1.5}.note{color:var(--mu);font-size:12px;line-height:1.65}
+.pill{display:inline-block;background:var(--ac);color:#3b2300;border-radius:20px;padding:2px 11px;font-size:11.5px;font-weight:700}
 .hide{display:none}
-.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-bottom:10px}.fg label{font-size:12px;color:var(--mu);display:block}.fg input,.fg select{width:100%}
-@media print{header,nav,.bar,.noprint{display:none!important}body{background:#fff}.tw{max-height:none;overflow:visible;border:0}main{padding:0}}
+.busy{display:flex;align-items:center;gap:10px;color:var(--nv);font-weight:600}.busy::before{content:"";width:18px;height:18px;border:3px solid #cfdcf3;border-top-color:var(--bl);border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-bottom:12px}.fg label{font-size:12px;color:var(--mu);display:block;margin-bottom:3px}.fg input,.fg select{width:100%}
+.footer{text-align:center;color:var(--mu);font-size:11.5px;padding:6px 0 28px}
+@media(max-width:860px){.login-wrap{grid-template-columns:1fr}.hero{padding:30px 24px}.hero h1{font-size:22px}.hero ul{display:none}header{padding:10px 14px}nav,main{padding-left:12px;padding-right:12px}nav button{padding:9px 12px;font-size:13px}}
+@media print{header,nav,.bar,.noprint,.footer{display:none!important}body{background:#fff}.tw{max-height:none;overflow:visible;border:0}main{padding:0}.card{box-shadow:none;border:0}}
 </style></head><body>
 <div id="app"></div>
 <script>
@@ -107,10 +135,10 @@ function lvlName(){return {d:'जिल्हा',t:'तालुका',v:'ग�
 function render(){var A=$('app');if(!S.me){A.innerHTML=loginHtml();return;}
   var m=S.me,area=m.lvl==='admin'?'सर्व':(m.lvl==='state'?m.s:(m.lvl==='district'?m.d+' जिल्हा':m.t+' तालुका'));
   var tabs=[['dash','📊 डॅशबोर्ड'],['rep','📑 प्रमाणपत्र अहवाल'],['vil','🏡 गाव अहवाल'],['gps','🏘️ ग्रामपंचायती']];if(m.lvl==='admin')tabs.push(['usr','👤 वापरकर्ते']);
-  A.innerHTML='<header><h1>🏛️ ग्रामपंचायत MIS पोर्टल</h1><span class="who">'+E(m.name||'')+' · <span class="pill">'+LV[m.lvl]+' स्तर</span> '+E(area)+'</span><button class="o" onclick="reload(true)" title="पुन्हा बेरीज करा">🔄</button><button class="o" onclick="logout()">बाहेर पडा</button></header>'+
-   '<nav>'+tabs.map(function(t){return '<button class="'+(S.tab===t[0]?'on':'')+'" onclick="S.tab=\''+t[0]+'\';render()">'+t[1]+'</button>';}).join('')+'</nav><main>'+(S.busy?'<div class="card">⏳ '+E(S.busy)+'</div>':'')+scopeBar()+body()+'</main>';
+  A.innerHTML='<header><div class="brand"><div class="logo">🏛️</div><h1>ग्रामपंचायत MIS पोर्टल<small>कर मागणी · वसुली · दाखले — एकत्रित आकडेवारी</small></h1></div><span class="who">'+E(m.name||'')+' · <span class="pill">'+LV[m.lvl]+' स्तर</span> '+E(area)+'</span><button class="o" onclick="reload(true)" title="पुन्हा बेरीज करा">🔄</button><button class="o" onclick="logout()">बाहेर पडा</button></header>'+
+   '<nav>'+tabs.map(function(t){return '<button class="'+(S.tab===t[0]?'on':'')+'" onclick="S.tab=\''+t[0]+'\';render()">'+t[1]+'</button>';}).join('')+'</nav><main>'+(S.busy?'<div class="card busy">'+E(S.busy)+'</div>':'')+scopeBar()+body()+'<div class="footer">ग्रामपंचायत व्यवस्थापन प्रणाली · MIS पोर्टल — फक्त आकडेवारी दर्शवते</div></main>';
   if(S.tab==='usr')loadUsers();}
-function loginHtml(){return '<div class="card login"><h2>🏛️ ग्रामपंचायत MIS पोर्टल — लॉगिन</h2><label>युजरनेम</label><input id="lu" type="text" autocomplete="username" autocapitalize="off"><label>पासवर्ड</label><input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')doLogin()"><button onclick="doLogin()" style="width:100%">लॉगिन</button><div class="err" id="le"></div><div class="note">तालुका / जिल्हा / राज्य स्तरावरील अधिकृत वापरकर्त्यांसाठी. फक्त आकडेवारी दिसते.</div></div>';}
+function loginHtml(){return '<div class="login-wrap"><div class="hero"><div class="logo">🏛️</div><h1>ग्रामपंचायत<br>MIS पोर्टल</h1><p>तालुका, जिल्हा आणि राज्य स्तरावरील ग्रामपंचायतींची कर मागणी, वसुली आणि दाखल्यांची एकत्रित आकडेवारी — एका ठिकाणी.</p><ul><li>नमुना ८/९/१०/१२ संख्या व कर वसुली</li><li>वर्षनिहाय / महिनानिहाय प्रमाणपत्र अहवाल</li><li>गावानुसार संपूर्ण अहवाल</li><li>फक्त अधिकृत वापरकर्त्यांसाठी — फक्त आकडेवारी</li></ul></div><div class="pane"><div class="login"><h2>लॉगिन</h2><div class="sub">आपला युजरनेम आणि पासवर्ड टाका</div><label>युजरनेम</label><input id="lu" type="text" autocomplete="username" autocapitalize="off"><label>पासवर्ड</label><input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')doLogin()"><button onclick="doLogin()">लॉगिन करा →</button><div class="err" id="le"></div><div class="note">प्रवेश फक्त अधिकृत तालुका / जिल्हा / राज्य वापरकर्त्यांसाठी. लॉगिन नसेल तर कोणताही डेटा दिसत नाही.</div></div></div></div>';}
 function scopeBar(){var m=S.me;if(S.tab==='usr'||S.tab==='vil')return '';var h='<div class="bar noprint">';
   if(m.lvl==='admin')h+='<label>राज्य <select onchange="S.fs=this.value;S.fd=S.ft=\'\';loadScope()">'+Object.keys(KNOWN).map(function(x){return '<option'+(x===(S.fs||'महाराष्ट्र')?' selected':'')+'>'+E(x)+'</option>';}).join('')+'</select></label>';
   var s=m.lvl==='admin'?(S.fs||'महाराष्ट्र'):m.s;
@@ -214,7 +242,7 @@ function save(){try{sessionStorage.setItem('gpmis',JSON.stringify({tok:S.tok,uid
 function afterLogin(r){S.tok=r.idToken;S.uid=r.localId;S.rt=r.refreshToken;S.exp=Date.now()+(+r.expiresIn||3600)*1000-60000;save();
   return getProfile().then(function(p){if(!p.lvl)throw new Error('NO_PROFILE');S.me=p;S.tab='dash';return loadScope();});}
 function doLogin(){var u=$('lu').value,p=$('lp').value,e=$('le');e.textContent='⏳…';
-  signIn(u,p).then(afterLogin).catch(function(x){var m=x.message||'';e.textContent=/INVALID|EMAIL_NOT_FOUND|PASSWORD/.test(m)?'युजरनेम किंवा पासवर्ड चुकीचा':(m==='NO_PROFILE'||x.st===404)?'या वापरकर्त्याला अजून परवानगी दिलेली नाही (अ‍ॅडमिनशी संपर्क करा)':x.st===403?'प्रवेश नाही — Rules/परवानगी तपासा':'लॉगिन झाले नाही: '+m;S.tok=null;});}
+  signIn(u,p).then(afterLogin).catch(function(x){var m=x.message||'';e.textContent=/OPERATION_NOT_ALLOWED|PASSWORD_LOGIN_IS_DISABLED/.test(m)?'Firebase मध्ये Email/Password लॉगिन सुरू नाही (Authentication → Sign-in method → Email/Password → Enable) ['+m+']':/INVALID|EMAIL_NOT_FOUND|PASSWORD/.test(m)?'युजरनेम किंवा पासवर्ड चुकीचा (युजरनेम = ईमेलमधील @ च्या आधीचा भाग; उदा. admin) ['+m+']':(m==='NO_PROFILE'||x.st===404)?'या वापरकर्त्याला अजून परवानगी दिलेली नाही (अ‍ॅडमिनशी संपर्क करा)':x.st===403?'प्रवेश नाही — Rules/परवानगी तपासा':'लॉगिन झाले नाही: '+m;S.tok=null;});}
 function logout(){S.tok=S.me=null;S.units=[];S.vrows=[];try{sessionStorage.removeItem('gpmis');}catch(e){}render();}
 function reload(force){S.err='';if(force&&S.level==='d'&&!confirm('सर्व जिल्ह्यांची बेरीज पुन्हा करायची? (वेळ व वाचन जास्त लागतात)'))return;loadScope(!!force);}
 var _idle=Date.now();['click','keydown','touchstart'].forEach(function(e){document.addEventListener(e,function(){_idle=Date.now();});});
