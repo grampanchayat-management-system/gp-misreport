@@ -38,13 +38,13 @@ main>.card:first-child,main>.bar:first-child{margin-top:16px}
 select,input[type=text],input[type=password],input[type=search]{padding:8px 11px;border:1px solid #cfd9ea;border-radius:9px;background:#fff;max-width:100%;color:var(--tx);outline:none;transition:.15s}
 select:focus,input:focus{border-color:var(--bl);box-shadow:0 0 0 3px rgba(29,95,209,.15)}
 .tw{overflow:auto;max-height:68vh;border:1px solid var(--bd);border-radius:11px}
-table{border-collapse:collapse;width:100%;font-size:13px;background:#fff}
-th,td{border-bottom:1px solid #e9eff8;padding:8px 11px;text-align:right;white-space:nowrap}
+table{border-collapse:collapse;width:100%;border:1px solid #d3deee;font-size:13px;background:#fff}
+th,td{border:1px solid #d3deee;padding:8px 11px;text-align:center;white-space:nowrap}
 th{background:linear-gradient(180deg,#eaf1fd,#e0e9f9);position:sticky;top:0;z-index:1;text-align:center;color:var(--nv);font-weight:700;font-size:12.5px}
 tbody tr:nth-child(even) td{background:#fafcff}tbody tr:hover td{background:#eef4ff}
 td:first-child,th:first-child{text-align:center;color:var(--mu)}td.t,th.t{text-align:left}
-td.t{font-weight:600;color:var(--tx)}
-tr.tot td{background:#fff4d6!important;font-weight:700;color:#5b3b00;border-top:2px solid var(--ac)}
+td.t{font-weight:600;color:var(--tx);text-align:left}
+tr.tot td{background:#fff4d6!important;font-weight:700;color:#5b3b00;border-top:2px solid var(--ac);text-align:center}tr.tot td.t{text-align:left}
 tr.stale td.upd{color:var(--am);font-weight:600}
 .login-wrap{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr;background:var(--nv)}
 .hero{background:radial-gradient(circle at 20% 15%,#1f56b3 0,transparent 55%),linear-gradient(135deg,#0b2a5b,#0a1f45);color:#fff;padding:56px 54px;display:flex;flex-direction:column;justify-content:center;gap:18px;position:relative;overflow:hidden}
@@ -104,9 +104,9 @@ function putRoll(k,s,d,j){var f={k:{stringValue:k},s:{stringValue:s},d:{stringVa
   return ensure().then(function(){return jf(FS+'/rollup/'+encodeURIComponent(rid(k,s,d)),{method:'PATCH',headers:auth(),body:JSON.stringify({fields:f})});});}
 function fresh(r){return r&&r.upd&&Date.now()-Date.parse(r.upd)<STALE_H*3600*1000;}
 function buildDistrict(s,d){return qStats(s,d,'').then(function(L){var g={};L.forEach(function(u){(g[u.t||'—']=g[u.t||'—']||[]).push(u);});var T={};Object.keys(g).forEach(function(t){T[t]=sumUnits(g[t]);});var o={talukas:T};return putRoll('D',s,d,o).then(function(){return {upd:new Date().toISOString(),j:o};});});}
-function ensureDistrict(s,d,force){return getRoll('D',s,d).then(function(r){if(r&&fresh(r)&&!force)return r;S.busy='जिल्हा "'+d+'" ची बेरीज तयार होत आहे…';render();return buildDistrict(s,d);});}
+function ensureDistrict(s,d,force){return getRoll('D',s,d).then(function(r){if(r&&fresh(r)&&!force&&Object.keys((r.j||{}).talukas||{}).length)return r;S.busy='जिल्हा "'+d+'" ची बेरीज तयार होत आहे…';render();return buildDistrict(s,d);});}
 function distList(s){var o={};(KNOWN[s]||[]).forEach(function(x){o[x]=1;});return Object.keys(o);}
-function ensureState(s,force){return getRoll('S',s,'').then(function(r){if(r&&fresh(r)&&!force)return r;
+function ensureState(s,force){return getRoll('S',s,'').then(function(r){if(r&&fresh(r)&&!force&&Object.keys((r.j||{}).districts||{}).length)return r;
   var L=distList(s),i=0,D={};
   function next(){if(i>=L.length)return Promise.resolve();var d=L[i++];S.busy='जिल्हे अद्ययावत होत आहेत… '+i+'/'+L.length;render();
     return ensureDistrict(s,d,force).then(function(r2){var T=r2.j.talukas||{},u=sumUnits(Object.keys(T).map(function(t){return T[t];}));if(u.gp)D[d]=u;}).then(next);}
@@ -114,7 +114,7 @@ function ensureState(s,force){return getRoll('S',s,'').then(function(r){if(r&&fr
 function mapUnits(M,key){return Object.keys(M||{}).sort(function(a,b){return a.localeCompare(b,'mr');}).map(function(n){var u=M[n];return {name:n,key:key,gp:u.gp,stale:u.stale,j:u.j};});}
 function loadScope(force){var m=S.me,s=m.lvl==='admin'||m.lvl==='state'?(m.lvl==='state'?m.s:(S.fs||'महाराष्ट्र')):m.s,d=(m.lvl==='district'||m.lvl==='taluka')?m.d:S.fd,t=m.lvl==='taluka'?m.t:S.ft;
   S.busy='लोड होत आहे…';render();var p;
-  if(!d){S.level='d';p=ensureState(s,force).then(function(r){S.units=mapUnits(r.j.districts,'d');S.upd=r.upd;});}
+  if(!d){S.level='d';p=ensureState(s,force).then(function(r){var M=r.j.districts||{},A={};distList(s).forEach(function(x){A[x]={gp:0,stale:0,j:{}};});Object.keys(M).forEach(function(x){A[x]=M[x];});S.units=mapUnits(A,'d');S.units.sort(function(a,b){return ((b.gp>0)-(a.gp>0))||a.name.localeCompare(b.name,'mr');});S.upd=r.upd;});}
   else if(!t){S.level='t';p=ensureDistrict(s,d,force).then(function(r){S.tList[d]=Object.keys(r.j.talukas||{}).sort(function(a,b){return a.localeCompare(b,'mr');});S.units=mapUnits(r.j.talukas,'t');S.upd=r.upd;});}
   else{S.level='v';p=qStats(s,d,t).then(function(L){S.units=L.map(function(u){return {name:u.v,key:'v',gp:1,stale:u.stale,j:u.j,r:u};});S.upd='';});}
   return p.then(function(){S.busy='';S.s=s;render();},function(e){S.busy='';S.units=[];S.err=e.message;render();});}
@@ -148,7 +148,7 @@ function scopeBar(){var m=S.me;if(S.tab==='usr'||S.tab==='vil')return '';var h='
   h+='<label>🔍 शोध <input type="search" value="'+E(S.q)+'" oninput="S.q=this.value;var p=this.selectionStart;render();var i=document.querySelector(\'input[type=search]\');if(i){i.focus();i.setSelectionRange(p,p);}"></label>';
   if(S.upd)h+='<span class="note">बेरीज: '+E(S.upd.slice(0,16).replace('T',' '))+'</span>';return h+'</div>';}
 function body(){if(S.err)return '<div class="card" style="color:var(--er)">'+E(S.err)+'</div>';if(S.busy&&S.tab!=='usr'&&S.tab!=='vil')return '';
-  if(!S.units.length&&(S.tab==='dash'||S.tab==='rep'||S.tab==='gps'))return '<div class="card">या क्षेत्रातून अजून कोणत्याही ग्रामपंचायतीने आकडेवारी पाठवलेली नाही. (ग्रामपंचायतीच्या सॉफ्टवेअरमध्ये Masters → गाव निवडून "📊 आत्ता पाठवा")</div>';
+  if(!S.units.some(function(u){return u.gp>0;})&&(S.tab==='dash'||S.tab==='rep'||S.tab==='gps'))return '<div class="card">या क्षेत्रातून अजून कोणत्याही ग्रामपंचायतीने आकडेवारी पाठवलेली नाही. (ग्रामपंचायतीच्या सॉफ्टवेअरमध्ये Masters → गाव निवडून "📊 आत्ता पाठवा")</div>';
   return S.tab==='dash'?dashHtml():S.tab==='rep'?repHtml():S.tab==='vil'?vilHtml():S.tab==='gps'?gpsHtml():usrHtml();}
 function kp(l,v,s,m){return '<div class="k'+(m?' m':'')+'"><div class="l">'+l+'</div><div class="v">'+v+'</div>'+(s?'<div class="s">'+s+'</div>':'')+'</div>';}
 function dashHtml(){var L=units(),a=agg(L);
