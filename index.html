@@ -70,7 +70,7 @@ a.wbtn{display:inline-block;background:#e6eefc;color:var(--nv);text-decoration:n
 details.gd{border:1px solid var(--bd);border-radius:10px;padding:6px 12px;margin-bottom:8px;background:#fff}details.gd summary{cursor:pointer;font-weight:600;color:var(--nv)}
 tr.nouse td{color:var(--mu)}tr.nouse td.t{font-weight:500}tr.pick{cursor:pointer}
 @page{size:A4 landscape;margin:10mm}
-@media print{header,nav,.bar,.noprint,.footer{display:none!important}body{background:#fff}.tw{max-height:none;overflow:visible;border:0}main{padding:0}.card{box-shadow:none;border:0}}
+@media print{th{position:static}thead{display:table-header-group}tr{break-inside:avoid}.gp-wrap,.gp-wrap>thead>tr>td,.gp-wrap>tbody>tr>td{border:0;padding:0;white-space:normal;background:#fff!important;text-align:left}.gp-wrap>tbody>tr{break-inside:auto}header,nav,.bar,.noprint,.footer{display:none!important}body{background:#fff}.tw{max-height:none;overflow:visible;border:0}main{padding:0}.card{box-shadow:none;border:0}}
 </style></head><body>
 <div id="app"></div>
 <script>
@@ -240,20 +240,42 @@ function csvFull(){var L=units(),a=agg(L),v=S.level==='v';var H=['अ.क्र.
   L.forEach(function(u,i){var x=agg([u]);rows.push([i+1,u.name].concat(v?[u.gp?'वापरते':'नाही']:[u.tot,u.gp],[x.n8,x.n9,x.n10,x.n12,x.cy,x.sg,x.d,x.t,x.mc,x.yc,x.pct.toFixed(1)],v?[safeUrl((u.j||{}).web)]:[]));});
   rows.push(['','एकूण'].concat(v?[a.gp+'/'+a.tot]:[a.tot,a.gp],[a.n8,a.n9,a.n10,a.n12,a.cy,a.sg,a.d,a.t,a.mc,a.yc,a.pct.toFixed(1)],v?['']:[]));dl(rows,'sampurn-ahaval');}
 function loadJs(u){return new Promise(function(ok,no){var e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=function(){no(new Error('x'));};document.head.appendChild(e);});}
+// ── प्रत्येक पानावर अहवालाचे शीर्षक ──
+function rptHead(){var c=document.querySelectorAll('main > .card:not(.busy)'),h=c.length===1&&c[0].querySelector('h2');
+  var d=document.createElement('div');d.style.cssText='text-align:center;padding:0 0 8px;margin-bottom:8px;border-bottom:2px solid #0b2a5b';
+  d.innerHTML='<div style="font-weight:700;font-size:18px;color:#0b2a5b">ग्रामपंचायत व्यवस्थापन प्रणाली अहवाल</div>'+(h?'<div style="font-weight:700;font-size:14px;color:#222">'+E(h.textContent)+'</div>':'')+
+    '<div style="font-size:12px;color:#555">'+E(scopeLbl())+' · '+new Date().toLocaleDateString('en-GB')+(S.upd?' · बेरीज: '+E(S.upd.slice(0,16).replace('T',' ')):'')+'</div>';
+  return d;}
+var gpPrintWrap=null;
+window.addEventListener('beforeprint',function(){var m=document.querySelector('main');if(!m||gpPrintWrap)return;
+  var t=document.createElement('table');t.className='gp-wrap';t.innerHTML='<thead><tr><td></td></tr></thead><tbody><tr><td></td></tr></tbody>';
+  var a=t.querySelector('thead td'),b=t.querySelector('tbody td');a.appendChild(rptHead());while(m.firstChild)b.appendChild(m.firstChild);m.appendChild(t);gpPrintWrap=t;});
+window.addEventListener('afterprint',function(){var t=gpPrintWrap;if(!t)return;var m=t.parentNode,b=t.querySelector('tbody td');while(b.firstChild)m.insertBefore(b.firstChild,t);m.removeChild(t);gpPrintWrap=null;});
 function pdfFull(){var btn=document.activeElement;if(window._pdfBusy)return;window._pdfBusy=1;var old=btn&&btn.textContent;if(btn&&btn.tagName==='BUTTON')btn.textContent='⏳ PDF बनत आहे…';
   var done=function(){window._pdfBusy=0;if(btn&&btn.tagName==='BUTTON'&&old)btn.textContent=old;};
   Promise.all([window.html2canvas?1:loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),(window.jspdf?1:loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'))]).then(function(){
     var cards=[].slice.call(document.querySelectorAll('main > .card')).filter(function(c){return !c.classList.contains('busy');});
     if(!cards.length)throw new Error('empty');
     var box=document.createElement('div');box.style.cssText='position:fixed;left:-20000px;top:0;width:1500px;background:#fff;padding:16px';
-    var m=S.me,tl=document.createElement('div');tl.style.cssText='font-weight:700;font-size:18px;color:#0b2a5b;margin-bottom:4px';tl.textContent='ग्रामपंचायत व्यवस्थापन प्रणाली अहवाल';box.appendChild(tl);
-    var sub=document.createElement('div');sub.style.cssText='font-size:12px;color:#555;margin-bottom:10px';sub.textContent=new Date().toLocaleDateString('en-GB')+(S.upd?' · बेरीज: '+S.upd.slice(0,16).replace('T',' '):'');box.appendChild(sub);
-    cards.forEach(function(c){var k=c.cloneNode(true);[].slice.call(k.querySelectorAll('.noprint,.bar,button,select,input')).forEach(function(x){x.remove();});[].slice.call(k.querySelectorAll('.tw')).forEach(function(x){x.style.maxHeight='none';x.style.overflow='visible';});k.style.boxShadow='none';k.style.breakInside='avoid';box.appendChild(k);});
+    var hd=rptHead();box.appendChild(hd);
+    cards.forEach(function(c){var k=c.cloneNode(true);[].slice.call(k.querySelectorAll('.noprint,.bar,button,select,input')).forEach(function(x){x.remove();});[].slice.call(k.querySelectorAll('.tw')).forEach(function(x){x.style.maxHeight='none';x.style.overflow='visible';});k.style.boxShadow='none';box.appendChild(k);});
     document.body.appendChild(box);
-    return window.html2canvas(box,{scale:1.6,backgroundColor:'#fff',useCORS:true,logging:false}).then(function(cv){box.remove();
-      var J=window.jspdf.jsPDF,pdf=new J({orientation:'landscape',unit:'mm',format:'a4'}),PW=297,PH=210,mg=8,cw=PW-2*mg,ch=PH-2*mg,ratio=cw/cv.width,pxPage=Math.floor(ch/ratio),y=0,first=true;
-      while(y<cv.height){var h=Math.min(pxPage,cv.height-y),t=document.createElement('canvas');t.width=cv.width;t.height=h;t.getContext('2d').drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
-        if(!first)pdf.addPage();first=false;pdf.addImage(t.toDataURL('image/jpeg',0.92),'JPEG',mg,mg,cw,h*ratio);y+=h;}
+    // पान कुठे तोडायचे ते आधी मोजतो: ओळ मध्ये कापली जाणार नाही
+    var SC=1.6,top=box.getBoundingClientRect().top,pos=function(e){var r=e.getBoundingClientRect();return [Math.round((r.top-top)*SC),Math.round((r.bottom-top)*SC)];};
+    var headH=Math.round((hd.getBoundingClientRect().bottom-top+8)*SC);
+    var cuts=[].slice.call(box.querySelectorAll('tbody tr, .card')).map(function(e){return pos(e)[1];}).sort(function(a,b){return a-b;});
+    var tbls=[].slice.call(box.querySelectorAll('table')).filter(function(t){return t.tHead;}).map(function(t){return {end:pos(t)[1],h:pos(t.tHead)};});
+    return window.html2canvas(box,{scale:SC,backgroundColor:'#fff',useCORS:true,logging:false}).then(function(cv){box.remove();
+      var J=window.jspdf.jsPDF,pdf=new J({orientation:'landscape',unit:'mm',format:'a4'}),PW=297,PH=210,mg=8,cw=PW-2*mg,ch=PH-2*mg,ratio=cw/cv.width,pxPage=Math.floor(ch/ratio),y=headH,first=true;
+      while(y<cv.height-2){
+        var tb=tbls.filter(function(t){return y>=t.h[1]-2&&y<t.end-2;})[0],th=tb?tb.h[1]-tb.h[0]:0,avail=pxPage-headH-th,end=y+avail;
+        if(end>=cv.height)end=cv.height;else{var fit=cuts.filter(function(c){return c>y+2&&c<=y+avail;});if(fit.length)end=fit[fit.length-1];
+          tbls.forEach(function(t){if(t.h[0]>y&&t.h[0]<end&&end<=t.h[1]+2)end=t.h[0];});}
+        var h=end-y,t=document.createElement('canvas');t.width=cv.width;t.height=headH+th+h;var g=t.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,t.width,t.height);
+        g.drawImage(cv,0,0,cv.width,headH,0,0,cv.width,headH);
+        if(th)g.drawImage(cv,0,tb.h[0],cv.width,th,0,headH,cv.width,th);
+        g.drawImage(cv,0,y,cv.width,h,0,headH+th,cv.width,h);
+        if(!first)pdf.addPage();first=false;pdf.addImage(t.toDataURL('image/jpeg',0.92),'JPEG',mg,mg,cw,t.height*ratio);y=end;}
       var nm={dash:'dashboard',full:'sampurn-ahaval',rep:'pramanpatra-ahaval',vil:'gav-ahaval',gps:'grampanchayat-yadi'}[S.tab]||'ahaval';
       pdf.save(nm+'-'+new Date().toISOString().slice(0,10)+'.pdf');});
   }).then(done,function(e){done();alert('PDF बनवता आली नाही (इंटरनेट चालू आहे का ते तपासा). पर्याय: प्रिंट विंडोमध्ये "Save as PDF" निवडा.');window.print();});}
