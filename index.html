@@ -158,12 +158,15 @@ function body0(){if(S.err)return '<div class="card" style="color:var(--er)">'+E(
   if(!S.units.some(function(u){return u.gp>0||u.tot>0;})&&(S.tab==='dash'||S.tab==='full'||S.tab==='rep'||S.tab==='gps'))return '<div class="card">या क्षेत्रातून अजून कोणत्याही ग्रामपंचायतीने आकडेवारी पाठवलेली नाही. (ग्रामपंचायतीच्या सॉफ्टवेअरमध्ये Masters → गाव निवडून "📊 आत्ता पाठवा")</div>';
   return S.tab==='dash'?dashHtml():S.tab==='full'?fullHtml():S.tab==='rep'?repHtml():S.tab==='vil'?vilHtml():S.tab==='gps'?gpsHtml():usrHtml();}
 // ── 📚 सर्व गावांची (LGD) यादी: gp-directory.json (index.html शेजारी). सॉफ्टवेअर न वापरणाऱ्या ग्रामपंचायतीही अहवालात ० सह दिसण्यासाठी ──
+// गट ग्रामपंचायत / नगरपंचायत: gp-types.json (पर्यायी) = {"गाव कोड":"N|U|G:<मुख्य गाव कोड>"} — N=नगरपंचायत/नगरपरिषद क्षेत्र, U=वगळा (यादीतूनही), G:कोड=गट ग्रामपंचायतीतील गाव (यादीत नावाने दिसते, मोजणीत मुख्य गावासोबत एक). हे कोड ग्रामपंचायत संख्येतून वगळले जातात (EXC मध्ये ठेवले)
+var EXC={N:0,G:0,U:0},GMAP={};
+function applyTypes(j,T){EXC={N:0,G:0,U:0};GMAP={};if(!T||!Object.keys(T).length)return;Object.keys(j).forEach(function(s){Object.keys(j[s]).forEach(function(d){Object.keys(j[s][d]).forEach(function(t){j[s][d][t]=j[s][d][t].filter(function(x){var k=T[x[1]];if(!k)return true;if(k.charAt(0)==='G'){EXC.G++;GMAP[x[1]]=k.slice(2);return true;}if(EXC[k]!==undefined)EXC[k]++;return false;});});});});}
 var DIR=null,DIRP=null,DIRERR='';
-function loadDir(){if(DIRP)return DIRP;DIRP=fetch('gp-directory.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(j){DIR=j;DIRERR='';return j;}).catch(function(e){DIR={};DIRERR=String((e&&e.message)||e);DIRP=null;return DIR;});return DIRP;}
+function loadDir(){if(DIRP)return DIRP;DIRP=fetch('gp-directory.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(j){return fetch('gp-types.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():{};}).catch(function(){return {};}).then(function(T){applyTypes(j,T);DIR=j;DIRERR='';return j;});}).catch(function(e){DIR={};DIRERR=String((e&&e.message)||e);DIRP=null;return DIR;});return DIRP;}
 function hasDir(){return !!DIR&&Object.keys(DIR).length>0;}
 function dirT(s,d){return ((DIR||{})[s]||{})[d]||{};}
 function dirV(s,d,t){return dirT(s,d)[t]||[];}
-function dirCnt(s,d){var n=0,D=dirT(s,d);Object.keys(D).forEach(function(t){n+=D[t].length;});return n;}
+function dirCnt(s,d){var n=0,D=dirT(s,d);Object.keys(D).forEach(function(t){D[t].forEach(function(x){if(!GMAP[x[1]])n++;});});return n;}
 function talList(s,d){var o={};Object.keys(dirT(s,d)).forEach(function(t){o[t]=1;});(S.tList[d]||[]).forEach(function(t){o[t]=1;});return Object.keys(o).sort(function(a,b){return a.localeCompare(b,'mr');});}
 // एका तालुक्याची सर्व गावे (LGD यादी) + त्यांच्या stats नोंदी — नोंद नसेल त्या गावाला ० आकडे (used:0)
 function vilDocs(s,d,t,L){L=L||[];var byId={},used={},out=[],left=[];L.forEach(function(u){byId[u.id]=u;});
@@ -171,6 +174,7 @@ function vilDocs(s,d,t,L){L=L||[];var byId={},used={},out=[],left=[];L.forEach(f
   var byName={};L.filter(function(u){return !used[u.id];}).forEach(function(u){(byName[u.v]=byName[u.v]||[]).push(u);});
   left.forEach(function(x){var q=byName[x[0]]&&byName[x[0]].shift();if(q){q.used=1;out.push(q);}else out.push({id:x[1],s:s,d:d,t:t,v:x[0],upd:'',j:{},gp:0,stale:0,used:0});});
   Object.keys(byName).forEach(function(k){byName[k].forEach(function(u){u.used=1;out.push(u);});});
+  var ix={};out.forEach(function(r){ix[r.id]=r;});out.forEach(function(r){var m=GMAP[r.id];if(m){r.grp=1;if(!r.used&&ix[m]&&ix[m].used)r.used=1;}});
   out.sort(function(a,b){return String(a.v).localeCompare(String(b.v),'mr');});return out;}
 function scopeLbl(){var c=S.sc||{};return c.t?c.t+' तालुका':c.d?c.d+' जिल्हा':(c.s||'');}
 function gpHead(v){return v?'<th>सॉफ्टवेअर</th>':'<th>एकूण ग्रा.पं.</th><th>सॉफ्टवेअर वापरणारे</th>';}
@@ -180,7 +184,7 @@ function cntNums(){var t=0,u=0;S.units.forEach(function(x){u+=x.gp||0;t+=x.tot||
 // 🏛️ डॅशबोर्डवरील ग्रामपंचायत संख्या — आकड्यावर क्लिक केल्यावर नावे दिसतात
 function cntCard(){var n=cntNums();
   var tile=function(k,l,v,c){return '<div class="k cl'+(S.gpl&&S.gpl.kind===k?' on':'')+'" onclick="gpOpen(\''+k+'\')" title="नावे पाहण्यासाठी क्लिक करा"><div class="l">'+l+'</div><div class="v" style="color:'+c+'">'+N(v)+'</div><div class="s">👆 नावे पाहण्यासाठी क्लिक करा</div></div>';};
-  return '<div class="card"><h2>🏛️ ग्रामपंचायत संख्या — '+E(scopeLbl())+'</h2><div class="grid">'+tile('all','एकूण ग्रामपंचायती',n.tot,'var(--nv)')+tile('used','सॉफ्टवेअर वापरणाऱ्या',n.use,'var(--ok)')+tile('not','सॉफ्टवेअर न वापरणाऱ्या',n.not,'var(--er)')+'</div>'+(n.tot?'<div class="note" style="margin-top:8px">सॉफ्टवेअर वापर: <b>'+(n.use*100/n.tot).toFixed(1)+'%</b> ('+N(n.use)+' / '+N(n.tot)+')</div>':'')+gpListHtml()+'</div>';}
+  return '<div class="card"><h2>🏛️ ग्रामपंचायत संख्या — '+E(scopeLbl())+'</h2><div class="grid">'+tile('all','एकूण ग्रामपंचायती',n.tot,'var(--nv)')+tile('used','सॉफ्टवेअर वापरणाऱ्या',n.use,'var(--ok)')+tile('not','सॉफ्टवेअर न वापरणाऱ्या',n.not,'var(--er)')+'</div>'+(n.tot?'<div class="note" style="margin-top:8px">सॉफ्टवेअर वापर: <b>'+(n.use*100/n.tot).toFixed(1)+'%</b> ('+N(n.use)+' / '+N(n.tot)+')</div>':'')+((EXC.N+EXC.G+EXC.U)?'<div class="note">LGD गावांपैकी: नगरपंचायत/नगरपरिषद क्षेत्र (वगळले) <b>'+N(EXC.N)+'</b> · इतर (वगळले) <b>'+N(EXC.U)+'</b> · गट ग्रामपंचायतीतील जोडलेली गावे <b>'+N(EXC.G)+'</b> — नगरपंचायत/इतर गावे यादीतून वगळली; गट ग्रामपंचायतीतील गावे यादीत नावाने दिसतात पण संख्येत मुख्य गावासोबत एक धरली आहेत.</div>':'')+gpListHtml()+'</div>';}
 function gpOpen(k){if(S.gpl&&S.gpl.kind===k){S.gpl=null;render();return;}S.gpl={kind:k};gpEnsure();render();}
 function gpPickDist(d){S.fd=d;S.ft='';loadScope();}
 function gpEnsure(){var g=S.gpl,c=S.sc;if(!g||!c||S.level!=='t')return;var k=c.s+'|'+c.d;S.gcache=S.gcache||{};if(S.gcache[k])return;if(g.busy)return;g.busy=1;
@@ -190,7 +194,7 @@ function gpRows(){var c=S.sc||{};
   if(S.level==='v')return S.units.map(function(u){return {t:c.t,v:u.name,code:u.code||'',used:u.gp?1:0};});
   if(S.level==='t'){var L=(S.gcache||{})[c.s+'|'+c.d];if(!L)return null;var g={},rows=[];L.forEach(function(u){(g[u.t]=g[u.t]||[]).push(u);});
     var ts={};talList(c.s,c.d).forEach(function(t){ts[t]=1;});Object.keys(g).forEach(function(t){ts[t]=1;});
-    Object.keys(ts).sort(function(a,b){return a.localeCompare(b,'mr');}).forEach(function(t){vilDocs(c.s,c.d,t,g[t]||[]).forEach(function(r){rows.push({t:t,v:r.v,code:r.id,used:r.used?1:0});});});return rows;}
+    Object.keys(ts).sort(function(a,b){return a.localeCompare(b,'mr');}).forEach(function(t){vilDocs(c.s,c.d,t,g[t]||[]).forEach(function(r){rows.push({t:t,v:r.v,code:r.id,used:r.used?1:0,g:r.grp?1:0});});});return rows;}
   return [];}
 function gpListHtml(){var g=S.gpl;if(!g)return '';var k=g.kind,ttl={all:'सर्व ग्रामपंचायती',used:'सॉफ्टवेअर वापरणाऱ्या ग्रामपंचायती',not:'सॉफ्टवेअर न वापरणाऱ्या ग्रामपंचायती'}[k];
   var h='<div style="margin-top:14px;border-top:1px dashed var(--bd);padding-top:12px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b>'+ttl+' — '+E(scopeLbl())+'</b><span class="noprint"><button class="g" onclick="gpCsv()">⬇️ CSV</button> <button class="g" onclick="S.gpl=null;render()">✖ बंद करा</button></span></div>';
@@ -202,7 +206,7 @@ function gpListHtml(){var g=S.gpl;if(!g)return '';var k=g.kind,ttl={all:'सर�
   var rows=gpRows();if(!rows)return h+'<div class="busy">नावे लोड होत आहेत…</div></div>';
   if(!hasDir()&&k!=='used')return h+'<div class="note">सर्व गावांची यादी (gp-directory.json) उपलब्ध नसल्याने न वापरणाऱ्या ग्रामपंचायतींची नावे दाखवता येत नाहीत.</div></div>';
   var f=rows.filter(function(r){return k==='all'||(k==='used'?r.used:!r.used);});
-  var chip=function(r){return '<span class="chip '+(r.used?'ok':'no')+'">'+E(r.v)+'</span>';};
+  var chip=function(r){return '<span class="chip '+(r.used?'ok':'no')+'">'+E(r.v)+(r.g?' <small>(गट)</small>':'')+'</span>';};
   if(!f.length)return h+'<div class="note">या क्षेत्रात कोणतीही ग्रामपंचायत नाही.</div></div>';
   if(S.level==='v')return h+'<div class="chips">'+f.map(chip).join('')+'</div>'+(k==='all'?'<div class="note">हिरवी = सॉफ्टवेअर वापरते · राखाडी = अजून नाही</div>':'')+'</div>';
   var g2={};f.forEach(function(r){(g2[r.t]=g2[r.t]||[]).push(r);});
