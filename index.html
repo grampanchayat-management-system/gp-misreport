@@ -166,13 +166,30 @@ function safeUrl(u){u=String(u||'').trim();return /^https?:\/\/[^\s"'<>]+$/i.tes
 function webBtn(u){u=safeUrl(u);return u?'<a href="'+E(u)+'" target="_blank" rel="noopener noreferrer" class="wbtn">🌐 उघडा</a>':'<span class="note">—</span>';}
 function fullHtml(){
   var h='',L=units(),a=agg(L),lv=S.level,v=lv==='v';
-  h+='<div class="card"><h2>📋 '+{d:'जिल्हानिहाय',t:'तालुकानिहाय',v:'ग्रामपंचायतनिहाय'}[lv]+' संपूर्ण अहवाल</h2><div class="bar noprint"><button class="g" onclick="csvFull()">⬇️ CSV</button><button class="g" onclick="window.print()">🖨️ प्रिंट</button><button class="g" onclick="pdfFull()">📄 PDF डाउनलोड</button></div><div class="tw"><table><thead><tr><th>#</th><th class="t">'+lvlName()+'</th>'+(v?'':'<th>ग्रा.पं.</th>')+'<th>न.८</th><th>न.९</th><th>न.१०</th><th>न.१२</th><th>दाखले</th><th>स्वयंघो.</th><th>एकूण मागणी</th><th>थकबाकी</th><th>या महिन्यातील वसुली</th><th>चालू वर्ष वसुली</th><th>वसुली %</th>'+(v?'<th class="noprint">वेबसाईट</th>':'')+'</tr></thead><tbody>';
+  h+='<div class="card"><h2>📋 '+{d:'जिल्हानिहाय',t:'तालुकानिहाय',v:'ग्रामपंचायतनिहाय'}[lv]+' संपूर्ण अहवाल</h2><div class="bar noprint">'+act('csvFull()')+'</div><div class="tw"><table><thead><tr><th>#</th><th class="t">'+lvlName()+'</th>'+(v?'':'<th>ग्रा.पं.</th>')+'<th>न.८</th><th>न.९</th><th>न.१०</th><th>न.१२</th><th>दाखले</th><th>स्वयंघो.</th><th>एकूण मागणी</th><th>थकबाकी</th><th>या महिन्यातील वसुली</th><th>चालू वर्ष वसुली</th><th>वसुली %</th>'+(v?'<th class="noprint">वेबसाईट</th>':'')+'</tr></thead><tbody>';
   L.forEach(function(u,i){var x=agg([u]);h+='<tr class="'+(v&&u.stale?'stale':'')+'"><td>'+(i+1)+'</td><td class="t">'+E(u.name)+'</td>'+(v?'':'<td>'+N(u.gp)+'</td>')+'<td>'+N(x.n8)+'</td><td>'+N(x.n9)+'</td><td>'+N(x.n10)+'</td><td>'+N(x.n12)+'</td><td>'+N(x.cy)+'</td><td>'+N(x.sg)+'</td><td>'+R(x.d)+'</td><td>'+R(x.t)+'</td><td>'+R(x.mc)+'</td><td>'+R(x.yc)+'</td><td>'+x.pct.toFixed(1)+'%</td>'+(v?'<td class="noprint">'+webBtn((u.j||{}).web)+'</td>':'')+'</tr>';});
   h+='<tr class="tot"><td></td><td class="t">एकूण</td>'+(v?'':'<td>'+N(a.gp)+'</td>')+'<td>'+N(a.n8)+'</td><td>'+N(a.n9)+'</td><td>'+N(a.n10)+'</td><td>'+N(a.n12)+'</td><td>'+N(a.cy)+'</td><td>'+N(a.sg)+'</td><td>'+R(a.d)+'</td><td>'+R(a.t)+'</td><td>'+R(a.mc)+'</td><td>'+R(a.yc)+'</td><td>'+a.pct.toFixed(1)+'%</td>'+(v?'<td class="noprint"></td>':'')+'</tr></tbody></table></div>'+(v?'':'<div class="note" style="margin-top:6px">खालचा स्तर (तालुका → ग्रामपंचायत) पाहण्यासाठी वरून जिल्हा/तालुका निवडा.</div>')+'</div>';return h;}
 function csvFull(){var L=units(),a=agg(L),v=S.level==='v';var H=['अ.क्र.',lvlName()].concat(v?[]:['ग्रा.पं.'],['नमुना ८','नमुना ९','नमुना १०','नमुना १२','दाखले','स्वयंघोषणापत्र','एकूण मागणी','थकबाकी','या महिन्यातील वसुली','चालू वर्ष वसुली','वसुली %'],v?['वेबसाईट']:[]);var rows=[H];
   L.forEach(function(u,i){var x=agg([u]);rows.push([i+1,u.name].concat(v?[]:[u.gp],[x.n8,x.n9,x.n10,x.n12,x.cy,x.sg,x.d,x.t,x.mc,x.yc,x.pct.toFixed(1)],v?[safeUrl((u.j||{}).web)]:[]));});
   rows.push(['','एकूण'].concat(v?[]:[a.gp],[a.n8,a.n9,a.n10,a.n12,a.cy,a.sg,a.d,a.t,a.mc,a.yc,a.pct.toFixed(1)],v?['']:[]));dl(rows,'sampurn-ahaval');}
-function pdfFull(){alert('PDF साठी: उघडणाऱ्या प्रिंट विंडोमध्ये Printer म्हणून "Save as PDF" (PDF म्हणून जतन करा) निवडा आणि Save दाबा.');window.print();}
+function loadJs(u){return new Promise(function(ok,no){var e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=function(){no(new Error('x'));};document.head.appendChild(e);});}
+function pdfFull(){var btn=document.activeElement;if(window._pdfBusy)return;window._pdfBusy=1;var old=btn&&btn.textContent;if(btn&&btn.tagName==='BUTTON')btn.textContent='⏳ PDF बनत आहे…';
+  var done=function(){window._pdfBusy=0;if(btn&&btn.tagName==='BUTTON'&&old)btn.textContent=old;};
+  Promise.all([window.html2canvas?1:loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),(window.jspdf?1:loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'))]).then(function(){
+    var cards=[].slice.call(document.querySelectorAll('main > .card')).filter(function(c){return !c.classList.contains('busy');});
+    if(!cards.length)throw new Error('empty');
+    var box=document.createElement('div');box.style.cssText='position:fixed;left:-20000px;top:0;width:1500px;background:#fff;padding:16px';
+    var m=S.me,tl=document.createElement('div');tl.style.cssText='font-weight:700;font-size:18px;color:#0b2a5b;margin-bottom:4px';tl.textContent='ग्रामपंचायत व्यवस्थापन प्रणाली अहवाल';box.appendChild(tl);
+    var sub=document.createElement('div');sub.style.cssText='font-size:12px;color:#555;margin-bottom:10px';sub.textContent=new Date().toLocaleDateString('en-GB')+(S.upd?' · बेरीज: '+S.upd.slice(0,16).replace('T',' '):'');box.appendChild(sub);
+    cards.forEach(function(c){var k=c.cloneNode(true);[].slice.call(k.querySelectorAll('.noprint,.bar,button,select,input')).forEach(function(x){x.remove();});[].slice.call(k.querySelectorAll('.tw')).forEach(function(x){x.style.maxHeight='none';x.style.overflow='visible';});k.style.boxShadow='none';k.style.breakInside='avoid';box.appendChild(k);});
+    document.body.appendChild(box);
+    return window.html2canvas(box,{scale:1.6,backgroundColor:'#fff',useCORS:true,logging:false}).then(function(cv){box.remove();
+      var J=window.jspdf.jsPDF,pdf=new J({orientation:'landscape',unit:'mm',format:'a4'}),PW=297,PH=210,mg=8,cw=PW-2*mg,ch=PH-2*mg,ratio=cw/cv.width,pxPage=Math.floor(ch/ratio),y=0,first=true;
+      while(y<cv.height){var h=Math.min(pxPage,cv.height-y),t=document.createElement('canvas');t.width=cv.width;t.height=h;t.getContext('2d').drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
+        if(!first)pdf.addPage();first=false;pdf.addImage(t.toDataURL('image/jpeg',0.92),'JPEG',mg,mg,cw,h*ratio);y+=h;}
+      var nm={dash:'dashboard',full:'sampurn-ahaval',rep:'pramanpatra-ahaval',vil:'gav-ahaval',gps:'grampanchayat-yadi'}[S.tab]||'ahaval';
+      pdf.save(nm+'-'+new Date().toISOString().slice(0,10)+'.pdf');});
+  }).then(done,function(e){done();alert('PDF बनवता आली नाही (इंटरनेट चालू आहे का ते तपासा). पर्याय: प्रिंट विंडोमध्ये "Save as PDF" निवडा.');window.print();});}
 function repYears(){var o={};o[nowY()]=1;S.units.concat(S.vrows||[]).forEach(function(u){Object.keys((u.j||{}).c||{}).forEach(function(y){o[y]=1;});});return Object.keys(o).sort(function(a,b){return b-a;});}
 function repData(){var L=units(),y=S.ry||nowY(),mo=S.rm||String(new Date().getMonth()+1),ym=y+'-'+String(mo).padStart(2,'0'),mode=S.rmode;
   var rows=L.map(function(u){var j=u.j||{},vals=CT.map(function(t){return mode==='year'?certY(j,y,t[0]):certM(j,ym,t[0]);});return {u:u,vals:vals,tot:vals.reduce(function(a,b){return a+b;},0)};});
@@ -181,11 +198,26 @@ function repHtml(){var d=repData(),v=S.level==='v';
   var h='<div class="card"><h2>📑 प्रमाणपत्र अहवाल — प्रत्यक्ष दिलेले दाखले</h2><div class="bar noprint"><label><input type="radio" name="rm" '+(S.rmode==='year'?'checked':'')+' onchange="S.rmode=\'year\';render()"> वर्षनिहाय अहवाल</label><label><input type="radio" name="rm" '+(S.rmode==='month'?'checked':'')+' onchange="S.rmode=\'month\';render()"> महिनानिहाय अहवाल</label>'+
    '<label>वर्ष <select onchange="S.ry=this.value;render()">'+repYears().map(function(y){return '<option'+(y===d.y?' selected':'')+'>'+y+'</option>';}).join('')+'</select></label>'+
    (S.rmode==='month'?'<label>महिना <select onchange="S.rm=this.value;render()">'+MONTHS.map(function(n,i){return '<option value="'+(i+1)+'"'+(String(i+1)===String(d.mo)?' selected':'')+'>'+n+'</option>';}).join('')+'</select></label>':'')+
-   '<button class="g" onclick="csvRep()">⬇️ CSV</button><button class="g" onclick="window.print()">🖨️ प्रिंट</button></div>'+
+   ''+act('csvRep()')+'</div>'+
    '<div style="font-weight:700;margin-bottom:8px">'+(S.rmode==='year'?'वर्ष '+d.y:MONTHS[d.mo-1]+' '+d.y)+' — दिलेल्या दाखल्यांची संख्या ('+lvlName()+'निहाय)</div>'+
    '<div class="tw"><table><thead><tr><th>#</th><th class="t">'+lvlName()+'</th>'+(v?'':'<th>ग्रा.पं.</th>')+CT.map(function(t){return '<th>'+t[1]+'</th>';}).join('')+'<th>एकूण</th></tr></thead><tbody>';
   d.rows.forEach(function(x,i){h+='<tr><td>'+(i+1)+'</td><td class="t">'+E(x.u.name)+'</td>'+(v?'':'<td>'+N(x.u.gp)+'</td>')+x.vals.map(function(q){return '<td>'+N(q)+'</td>';}).join('')+'<td><b>'+N(x.tot)+'</b></td></tr>';});
   h+='<tr class="tot"><td></td><td class="t">एकूण</td>'+(v?'':'<td></td>')+d.tv.map(function(q){return '<td>'+N(q)+'</td>';}).join('')+'<td>'+N(d.tt)+'</td></tr></tbody></table></div>'+(v?'':'<div class="note" style="margin-top:6px">प्रत्येक ग्रामपंचायतीसमोर पाहण्यासाठी वरून तालुका निवडा.</div>')+'</div>';return h;}
+function act(f){return '<button class="g" onclick="'+f+'">⬇️ CSV</button><button class="g" onclick="window.print()">🖨️ प्रिंट</button><button class="g" onclick="pdfFull()">📄 PDF डाउनलोड</button>';}
+function csvGps(){var L=units();var rows=[['अ.क्र.','ग्रामपंचायत','माहिती तारीख','नमुना ८','नमुना ९','नमुना १०','एकूण मागणी','थकबाकी','चालू वर्ष वसुली','वसुली %','वेबसाईट']];
+  L.forEach(function(u,i){var a=agg([u]),r=u.r||{};rows.push([i+1,u.name,r.upd?r.upd.slice(0,10):'',a.n8,a.n9,a.n10,a.d,a.t,a.yc,a.pct.toFixed(1),safeUrl((u.j||{}).web)]);});dl(rows,'grampanchayat-yadi');}
+function csvVil(){var r=S.vrows.filter(function(x){return x.id===S.vid;})[0];if(!r){alert('आधी गाव निवडा');return;}
+  var j=r.j||{},n=j.n||{},m=j.m||{},y=S.vy||nowY(),ym=nowYM(),R2=[];
+  R2.push(['ग्रामपंचायत',r.v]);R2.push(['तालुका',r.t]);R2.push(['जिल्हा',r.d]);R2.push(['राज्य',r.s]);R2.push(['गाव कोड',r.id]);R2.push(['वेबसाईट',safeUrl(j.web)]);R2.push([]);
+  R2.push(['१. नोंदींची संख्या']);R2.push(['नमुना ८',n.n8||0]);R2.push(['नमुना ९',n.n9||0]);R2.push(['नमुना १०',n.n10||0]);R2.push(['नमुना १२',n.n12||0]);R2.push([]);
+  R2.push(['२. कर मागणी व थकबाकी']);R2.push(['मागील मागणी',m.dp||0]);R2.push(['चालू मागणी',m.dc||0]);R2.push(['एकूण मागणी',m.d||0]);R2.push(['मागील थकबाकी',m.tp||0]);R2.push(['चालू थकबाकी',m.tc||0]);R2.push(['एकूण थकबाकी',m.t||0]);R2.push([]);
+  R2.push(['३. वसुली']);R2.push(['या महिन्यातील वसुली',(j.col||{})[ym]||0]);R2.push(['चालू वर्षातील वसुली',sumCol(j,nowY())]);R2.push([]);
+  var ct=CT.concat([['sg','स्वयंघोषणापत्र']]);R2.push(['४. दिलेले दाखले — वर्ष '+y]);ct.forEach(function(t){R2.push([t[1],certY(j,y,t[0])]);});R2.push([]);
+  var tx=j.tx;R2.push(['नमुना ९ — खात्यानुसार']);R2.push(['खात्याचे नाव','मागणी मागील','मागणी चालू','मागणी एकूण','वसूल मागील','वसूल चालू','वसूल एकूण','बाकी मागील','बाकी चालू','बाकी एकूण']);
+  if(tx){var T={mp:0,mc:0,vp:0,vc:0};[['gh','घरपट्टी कर'],['ar','आरोग्य कर'],['dv','दिवाबत्ती कर'],['pa','पाणीपट्टी कर'],['pd','पडसर / मनोरा कर'],['fine','दंड'],['notice','सूट']].forEach(function(x){var o=tx[x[0]]||{};var q={mp:+o.mp||0,mc:+o.mc||0,vp:+o.vp||0,vc:+o.vc||0};['mp','mc','vp','vc'].forEach(function(f){T[f]+=q[f];});R2.push([x[1],q.mp,q.mc,q.mp+q.mc,q.vp,q.vc,q.vp+q.vc,q.mp-q.vp,q.mc-q.vc,q.mp+q.mc-q.vp-q.vc]);});R2.push(['एकूण',T.mp,T.mc,T.mp+T.mc,T.vp,T.vc,T.vp+T.vc,T.mp-T.vp,T.mc-T.vc,T.mp+T.mc-T.vp-T.vc]);}
+  R2.push([]);R2.push(['महिनानिहाय ('+y+')'].concat([]));R2.push(['महिना'].concat(ct.map(function(t){return t[1];}),['वसुली']));
+  MONTHS.forEach(function(nm,i){var k=y+'-'+String(i+1).padStart(2,'0');R2.push([nm].concat(ct.map(function(c){return certM(j,k,c[0]);}),[(j.col||{})[k]||0]));});
+  dl(R2,'gav-ahaval-'+r.id);}
 function dl(rows,name){var csv='\ufeff'+rows.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"';}).join(',');}).join('\r\n');var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=name+'.csv';document.body.appendChild(a);a.click();a.remove();}
 function csvRep(){var d=repData();var rows=[['अ.क्र.',lvlName()].concat(CT.map(function(t){return t[1];}),['एकूण'])];
   d.rows.forEach(function(x,i){rows.push([i+1,x.u.name].concat(x.vals,[x.tot]));});rows.push(['','एकूण'].concat(d.tv,[d.tt]));
@@ -193,7 +225,7 @@ function csvRep(){var d=repData();var rows=[['अ.क्र.',lvlName()].concat(
   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='pramanpatra-ahaval-'+(S.rmode==='year'?d.y:d.ym)+'.csv';document.body.appendChild(a);a.click();a.remove();}
 function gpsHtml(){if(S.level!=='v')return '<div class="card">ग्रामपंचायतींची यादी पाहण्यासाठी वरून <b>तालुका</b> निवडा.</div>';
   var L=units(),old=Date.now()-7*864e5;
-  var h='<div class="card"><h2>🏘️ ग्रामपंचायतींची यादी ('+L.length+')</h2><div class="tw"><table><thead><tr><th>#</th><th class="t">ग्रामपंचायत</th><th>माहिती तारीख</th><th>न.८</th><th>न.९</th><th>न.१०</th><th>एकूण मागणी</th><th>थकबाकी</th><th>चालू वर्ष वसुली</th><th>वसुली %</th><th class="noprint">वेबसाईट</th></tr></thead><tbody>';
+  var h='<div class="card"><h2>🏘️ ग्रामपंचायतींची यादी ('+L.length+')</h2><div class="bar noprint">'+act('csvGps()')+'</div><div class="tw"><table><thead><tr><th>#</th><th class="t">ग्रामपंचायत</th><th>माहिती तारीख</th><th>न.८</th><th>न.९</th><th>न.१०</th><th>एकूण मागणी</th><th>थकबाकी</th><th>चालू वर्ष वसुली</th><th>वसुली %</th><th class="noprint">वेबसाईट</th></tr></thead><tbody>';
   L.forEach(function(u,i){var a=agg([u]),r=u.r,st=!r.upd||Date.parse(r.upd)<old;h+='<tr class="'+(st?'stale':'')+'"><td>'+(i+1)+'</td><td class="t">'+E(u.name)+'</td><td class="upd">'+(r.upd?E(r.upd.slice(0,10).split('-').reverse().join('/')):'—')+'</td><td>'+N(a.n8)+'</td><td>'+N(a.n9)+'</td><td>'+N(a.n10)+'</td><td>'+R(a.d)+'</td><td>'+R(a.t)+'</td><td>'+R(a.yc)+'</td><td>'+a.pct.toFixed(1)+'%</td><td class="noprint">'+webBtn((u.j||{}).web)+'</td></tr>';});
   return h+'</tbody></table></div><div class="note" style="margin-top:6px">पिवळसर तारीख = ७ दिवसांपेक्षा जुनी माहिती.</div></div>';}
 // ── 🏡 गाव अहवाल ──
@@ -205,7 +237,7 @@ function vilSel(){var m=S.me,x=vilDS(),h='<div class="bar noprint">';
   if(m.lvl!=='taluka'){if(x.d&&!S.tList[x.d])vilTal(x.d);h+='<label>तालुका <select onchange="S.vt=this.value;S.vid=\'\';vilLoad()"><option value="">— निवडा —</option>'+(S.tList[x.d]||[]).map(function(q){return '<option'+(q===S.vt?' selected':'')+'>'+E(q)+'</option>';}).join('')+'</select></label>';}
   else if(!S.vrows.length&&!S.busy&&!S.vloaded){S.vloaded=1;vilLoad();}
   h+='<label>गाव <select onchange="S.vid=this.value;render()"><option value="">— निवडा —</option>'+S.vrows.map(function(r){return '<option value="'+E(r.id)+'"'+(r.id===S.vid?' selected':'')+'>'+E(r.v)+'</option>';}).join('')+'</select></label>';
-  var Y=S.vy||nowY();h+='<label>दाखले वर्ष <select onchange="S.vy=this.value;render()">'+repYears().map(function(q){return '<option'+(q===Y?' selected':'')+'>'+q+'</option>';}).join('')+'</select></label><button class="g" onclick="window.print()">🖨️ प्रिंट</button></div>';return h;}
+  var Y=S.vy||nowY();h+='<label>दाखले वर्ष <select onchange="S.vy=this.value;render()">'+repYears().map(function(q){return '<option'+(q===Y?' selected':'')+'>'+q+'</option>';}).join('')+'</select></label>'+act('csvVil()')+'</div>';return h;}
 function frow(l,v){return '<tr><td class="t" style="width:46%;background:#f7f9fd">'+l+'</td><td class="t"><b>'+v+'</b></td></tr>';}
 function n9Tbl(tx){var L=[['gh','घरपट्टी कर'],['ar','आरोग्य कर'],['dv','दिवाबत्ती कर'],['pa','पाणीपट्टी कर'],['pd','पडसर / मनोरा कर'],['fine','दंड'],['notice','सूट']];
   var h='<div style="font-weight:700;margin:16px 0 6px">नमुना ९ — खात्यानुसार मागणी / वसूल / येणे बाकी</div>';
