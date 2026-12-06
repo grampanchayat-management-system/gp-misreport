@@ -134,7 +134,7 @@ function loadScope(force){var m=S.me,s=m.lvl==='admin'||m.lvl==='state'?(m.lvl==
   if(force)S.gcache={};
   S.busy='लोड होत आहे…';render();var p;
   if(!d){S.level='d';p=ensureState(s,force).then(function(r){var M=r.j.districts||{},A={};distList(s).forEach(function(x){A[x]={gp:0,stale:0,j:{}};});Object.keys(M).forEach(function(x){A[x]=M[x];});S.units=mapUnits(A,'d');S.units.forEach(function(u){u.tot=Math.max(dirCnt(s,u.name),u.gp||0);});S.units.sort(function(a,b){return ((b.gp>0)-(a.gp>0))||a.name.localeCompare(b.name,'mr');});S.upd=r.upd;});}
-  else if(!t){S.level='t';p=ensureDistrict(s,d,force).then(function(r){var T=r.j.talukas||{},A={};Object.keys(dirT(s,d)).forEach(function(x){A[x]={gp:0,stale:0,j:{}};});Object.keys(T).forEach(function(x){A[x]=T[x];});S.tList[d]=Object.keys(A).sort(function(a,b){return a.localeCompare(b,'mr');});S.units=mapUnits(A,'t');S.units.forEach(function(u){u.tot=Math.max(dirV(s,d,u.name).length,u.gp||0);});S.upd=r.upd;});}
+  else if(!t){S.level='t';p=ensureDistrict(s,d,force).then(function(r){var T=r.j.talukas||{},A={};Object.keys(dirT(s,d)).forEach(function(x){A[x]={gp:0,stale:0,j:{}};});Object.keys(T).forEach(function(x){A[x]=T[x];});S.tList[d]=Object.keys(A).sort(function(a,b){return a.localeCompare(b,'mr');});S.units=mapUnits(A,'t');S.units.forEach(function(u){u.tot=Math.max(dirV(s,d,u.name).filter(function(x){return !GMAP[x[1]];}).length,u.gp||0);});S.upd=r.upd;});}
   else{S.level='v';p=qStats(s,d,t).then(function(L){S.units=vilDocs(s,d,t,L).map(function(r){return {name:r.v,key:'v',gp:r.used?1:0,stale:r.used?r.stale:0,j:r.j||{},r:r.used?r:null,tot:1,code:r.id};});S.upd='';});}
   return p.then(function(){S.busy='';S.s=s;S.sc={s:s,d:d,t:t};render();if(S.gpl)gpEnsure();},function(e){S.busy='';S.units=[];S.err=e.message;render();});}
 // ── aggregation ──
@@ -168,7 +168,7 @@ function scopeBar(){var m=S.me;if(S.tab==='usr'||S.tab==='vil')return '';var h='
   if(S.upd)h+='<span class="note">बेरीज: '+E(S.upd.slice(0,16).replace('T',' '))+'</span>';return h+'</div>';}
 function body0(){if(S.err)return '<div class="card" style="color:var(--er)">'+E(S.err)+'</div>';if(S.busy&&S.tab!=='usr'&&S.tab!=='vil')return '';
   if(!S.units.some(function(u){return u.gp>0||u.tot>0;})&&(S.tab==='dash'||S.tab==='full'||S.tab==='rep'||S.tab==='gps'))return '<div class="card">या क्षेत्रातून अजून कोणत्याही ग्रामपंचायतीने आकडेवारी पाठवलेली नाही. (ग्रामपंचायतीच्या सॉफ्टवेअरमध्ये Masters → गाव निवडून "📊 आत्ता पाठवा")</div>';
-  return S.tab==='dash'?dashHtml():S.tab==='full'?gpWise(fullHtml):S.tab==='rep'?gpWise(repHtml):S.tab==='vil'?vilHtml():S.tab==='gps'?gpsHtml():usrHtml();}
+  return S.tab==='dash'?dashHtml():S.tab==='full'?gpWise(fullHtml):S.tab==='rep'?gpWise(repHtml):S.tab==='vil'?gpVil(vilHtml):S.tab==='gps'?gpWise(gpsHtml):usrHtml();}
 // ── 📚 सर्व गावांची (LGD) यादी: gp-directory.json (index.html शेजारी). सॉफ्टवेअर न वापरणाऱ्या ग्रामपंचायतीही अहवालात ० सह दिसण्यासाठी ──
 // गट ग्रामपंचायत / नगरपंचायत: gp-types.json (पर्यायी) = {"गाव कोड":"N|U|G:<मुख्य गाव कोड>"} — N=नगरपंचायत/नगरपरिषद क्षेत्र, U=वगळा (यादीतूनही), G:कोड=गट ग्रामपंचायतीतील गाव (यादीत नावाने दिसते, मोजणीत मुख्य गावासोबत एक). हे कोड ग्रामपंचायत संख्येतून वगळले जातात (EXC मध्ये ठेवले)
 var EXC={N:0,G:0,U:0},GMAP={};
@@ -192,7 +192,7 @@ function scopeLbl(){var c=S.sc||{};return c.t?c.t+' तालुका':c.d?c.d+
 function gpHead(v){return v?'<th>सॉफ्टवेअर</th>':'<th>एकूण ग्रा.पं.</th><th>सॉफ्टवेअर वापरणारे</th>';}
 function gpCells(u,v){return v?'<td>'+(u.gp?'<span style="color:var(--ok);font-weight:700">✅ वापरते</span>':'<span style="color:var(--mu)">— नाही</span>')+'</td>':'<td>'+N(u.tot||0)+'</td><td><b>'+N(u.gp||0)+'</b></td>';}
 function gpTot(a,v){return v?'<td>'+N(a.gp)+' / '+N(a.tot)+'</td>':'<td>'+N(a.tot)+'</td><td>'+N(a.gp)+'</td>';}
-function cntNums(){var t=0,u=0;S.units.forEach(function(x){u+=x.gp||0;t+=x.tot||0;});return {tot:t,use:u,not:Math.max(0,t-u)};}
+function cntNums(){var t=0,u=0;(S.level==='v'?gpMerge(S.units):S.units).forEach(function(x){u+=x.gp||0;t+=x.tot||0;});return {tot:t,use:u,not:Math.max(0,t-u)};}
 // 🏛️ डॅशबोर्डवरील ग्रामपंचायत संख्या — आकड्यावर क्लिक केल्यावर नावे दिसतात
 function cntCard(){var n=cntNums();
   var tile=function(k,l,v,c){return '<div class="k cl'+(S.gpl&&S.gpl.kind===k?' on':'')+'" onclick="gpOpen(\''+k+'\')" title="नावे पाहण्यासाठी क्लिक करा"><div class="l">'+l+'</div><div class="v" style="color:'+c+'">'+N(v)+'</div><div class="s">👆 नावे पाहण्यासाठी क्लिक करा</div></div>';};
@@ -203,10 +203,10 @@ function gpEnsure(){var g=S.gpl,c=S.sc;if(!g||!c||S.level!=='t')return;var k=c.s
   qStats(c.s,c.d,'').then(function(L){S.gcache[k]=L;if(S.gpl)S.gpl.busy=0;render();},function(e){if(S.gpl)S.gpl.busy=0;S.err=e.message;render();});}
 // सध्याच्या क्षेत्रातील सर्व गावे [{t,v,code,used}] — जिल्हा स्तरावर stats नोंदी लोड होईपर्यंत null
 function gpRows(){var c=S.sc||{};
-  if(S.level==='v')return S.units.map(function(u){return {t:c.t,v:u.name,code:u.code||'',used:u.gp?1:0};});
+  if(S.level==='v')return gpMerge(S.units).map(function(u){return {t:c.t,v:u.name,code:u.code||'',used:u.gp?1:0};});
   if(S.level==='t'){var L=(S.gcache||{})[c.s+'|'+c.d];if(!L)return null;var g={},rows=[];L.forEach(function(u){(g[u.t]=g[u.t]||[]).push(u);});
     var ts={};talList(c.s,c.d).forEach(function(t){ts[t]=1;});Object.keys(g).forEach(function(t){ts[t]=1;});
-    Object.keys(ts).sort(function(a,b){return a.localeCompare(b,'mr');}).forEach(function(t){vilDocs(c.s,c.d,t,g[t]||[]).forEach(function(r){rows.push({t:t,v:r.v,code:r.id,used:r.used?1:0,g:r.grp?1:0});});});return rows;}
+    Object.keys(ts).sort(function(a,b){return a.localeCompare(b,'mr');}).forEach(function(t){gpMerge(vilDocs(c.s,c.d,t,g[t]||[])).forEach(function(r){rows.push({t:t,v:r.v,code:r.id,used:r.used?1:0,g:r.grp?1:0});});});return rows;}
   return [];}
 function gpListHtml(){var g=S.gpl;if(!g)return '';var k=g.kind,ttl={all:'सर्व ग्रामपंचायती',used:'सॉफ्टवेअर वापरणाऱ्या ग्रामपंचायती',not:'सॉफ्टवेअर न वापरणाऱ्या ग्रामपंचायती'}[k];
   var h='<div style="margin-top:14px;border-top:1px dashed var(--bd);padding-top:12px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b>'+ttl+' — '+E(scopeLbl())+'</b><span class="noprint"><button class="g" onclick="gpCsv()">⬇️ CSV</button> <button class="g" onclick="S.gpl=null;render()">✖ बंद करा</button></span></div>';
@@ -265,14 +265,23 @@ window.addEventListener('beforeprint',function(){var m=document.querySelector('m
   var a=t.querySelector('thead td'),b=t.querySelector('tbody td');a.appendChild(rptHead());while(m.firstChild)b.appendChild(m.firstChild);m.appendChild(t);gpPrintWrap=t;});
 window.addEventListener('afterprint',function(){var t=gpPrintWrap;if(!t)return;var m=t.parentNode,b=t.querySelector('tbody td');while(b.firstChild)m.insertBefore(b.firstChild,t);m.removeChild(t);gpPrintWrap=null;});
 // ── जिल्हा निवडल्यावर संपूर्ण व प्रमाणपत्र अहवाल ग्रामपंचायत निहाय ──
-function gpwUnits(){var c=S.sc||{};if(S.level==='v')return S.units.map(function(u){return {t:c.t,u:u};});
+// ── जोडलेली गावे मुख्य ग्रामपंचायतीत एकत्र: एक ग्रामपंचायत = एक ओळ ──
+function gpMerge(L){var by={},kids={};L.forEach(function(x){by[x.code||x.id]=x;});
+  L.forEach(function(x){var m=GMAP[x.code||x.id];if(m&&by[m])(kids[m]=kids[m]||[]).push(x);});
+  return L.filter(function(x){var m=GMAP[x.code||x.id];return !(m&&by[m]);}).map(function(x){var k=kids[x.code||x.id];if(!k)return x;
+    var o={},j=JSON.parse(JSON.stringify(x.j||{})),names=[];Object.keys(x).forEach(function(p){o[p]=x[p];});
+    k.forEach(function(c){names.push(c.name||c.v);var cj=JSON.parse(JSON.stringify(c.j||{}));delete cj.web;j=mergeJ(j,cj);
+      o.gp=(o.gp||c.gp)?1:0;if(o.used!==undefined)o.used=(o.used||c.used)?1:0;o.stale=(o.stale||c.stale)?1:0;if(!o.r&&c.r)o.r=c.r;if(!o.upd&&c.upd)o.upd=c.upd;});
+    o.j=j;var s=' ('+names.join(', ')+' सह)';if(o.name!==undefined)o.name+=s;if(o.v!==undefined)o.v+=s;return o;});}
+function gpwUnits(){var c=S.sc||{};if(S.level==='v')return gpMerge(S.units).map(function(u){return {t:c.t,u:u};});
   var k=c.s+'|'+c.d,L=(S.gcache||{})[k];if(!L)return null;var g={},ts={},out=[];L.forEach(function(u){(g[u.t]=g[u.t]||[]).push(u);ts[u.t]=1;});talList(c.s,c.d).forEach(function(t){ts[t]=1;});
-  Object.keys(ts).sort(function(a,b){return a.localeCompare(b,'mr');}).forEach(function(t){vilDocs(c.s,c.d,t,g[t]||[]).forEach(function(r){out.push({t:t,u:{name:r.v+' (ता. '+t+')',gp:r.used?1:0,stale:r.used?r.stale:0,j:r.j||{},tot:1}});});});return out;}
+  Object.keys(ts).sort(function(a,b){return a.localeCompare(b,'mr');}).forEach(function(t){gpMerge(vilDocs(c.s,c.d,t,g[t]||[])).forEach(function(r){out.push({t:t,u:{r:r.used?r:null,code:r.id,name:r.v+' (ता. '+t+')',gp:r.used?1:0,stale:r.used?r.stale:0,j:r.j||{},tot:1}});});});return out;}
 function gpwLoad(){var c=S.sc,k=c.s+'|'+c.d;S.gcache=S.gcache||{};S.gwb=S.gwb||{};if(S.gcache[k]||S.gwb[k])return;S.gwb[k]=1;
   qStats(c.s,c.d,'').then(function(L){S.gcache[k]=L;delete S.gwb[k];render();},function(e){delete S.gwb[k];S.err=e.message;render();});}
-function gpWise(fn){if(S.level!=='t')return fn();var L=gpwUnits();
-  if(!L){setTimeout(gpwLoad,0);return '<div class="card busy">ग्रामपंचायत निहाय माहिती लोड होत आहे…</div>';}
-  var u=S.units,l=S.level;S.units=L.map(function(x){return x.u;});S.level='v';try{return fn();}finally{S.units=u;S.level=l;}}
+function gpWise(fn){if(S.level!=='t'&&S.level!=='v')return fn();var u=S.units,l=S.level,list;
+  if(l==='v')list=gpMerge(u);else{var L=gpwUnits();if(!L){setTimeout(gpwLoad,0);return '<div class="card busy">ग्रामपंचायत निहाय माहिती लोड होत आहे…</div>';}list=L.map(function(x){return x.u;});}
+  S.units=list;S.level='v';try{return fn();}finally{S.units=u;S.level=l;}}
+function gpVil(fn){var v=S.vrows;S.vrows=gpMerge(v||[]);try{return fn();}finally{S.vrows=v;}}
 function pdfFull(){var btn=document.activeElement;if(window._pdfBusy)return;window._pdfBusy=1;var old=btn&&btn.textContent;if(btn&&btn.tagName==='BUTTON')btn.textContent='⏳ PDF बनत आहे…';
   var done=function(){window._pdfBusy=0;if(btn&&btn.tagName==='BUTTON'&&old)btn.textContent=old;};
   Promise.all([window.html2canvas?1:loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),(window.jspdf?1:loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'))]).then(function(){
@@ -321,9 +330,11 @@ function repHtml(){var d=repData(),v=S.level==='v';
   d.rows.forEach(function(x,i){h+='<tr class="'+(x.u.gp?'':'nouse')+'"><td>'+(i+1)+'</td><td class="t">'+E(x.u.name)+'</td>'+gpCells(x.u,v)+x.vals.map(function(q){return '<td>'+N(q)+'</td>';}).join('')+'<td><b>'+N(x.tot)+'</b></td></tr>';});
   h+='<tr class="tot"><td></td><td class="t">एकूण</td>'+gpTot(d.agg,v)+d.tv.map(function(q){return '<td>'+N(q)+'</td>';}).join('')+'<td>'+N(d.tt)+'</td></tr></tbody></table></div>'+(v?'':'<div class="note" style="margin-top:6px">प्रत्येक ग्रामपंचायतीसमोर पाहण्यासाठी वरून तालुका निवडा.</div>')+'</div>';return h;}
 function act(f){return '<button class="g" onclick="'+f+'">⬇️ CSV</button><button class="g" onclick="window.print()">🖨️ प्रिंट</button><button class="g" onclick="pdfFull()">📄 PDF डाउनलोड</button>';}
-function csvGps(){var L=units();var rows=[['अ.क्र.','ग्रामपंचायत','सॉफ्टवेअर','माहिती तारीख','नमुना ८','नमुना ९','नमुना १०','एकूण मागणी','थकबाकी','चालू वर्ष वसुली','वसुली %','वेबसाईट']];
+function csvGps(){return gpWise(csvGpsRaw);}
+function csvGpsRaw(){var L=units();var rows=[['अ.क्र.','ग्रामपंचायत','सॉफ्टवेअर','माहिती तारीख','नमुना ८','नमुना ९','नमुना १०','एकूण मागणी','थकबाकी','चालू वर्ष वसुली','वसुली %','वेबसाईट']];
   L.forEach(function(u,i){var a=agg([u]),r=u.r||{};rows.push([i+1,u.name,u.gp?'वापरते':'नाही',r.upd?r.upd.slice(0,10):'',a.n8,a.n9,a.n10,a.d,a.t,a.yc,a.pct.toFixed(1),safeUrl((u.j||{}).web)]);});dl(rows,'grampanchayat-yadi');}
-function csvVil(){var r=S.vrows.filter(function(x){return x.id===S.vid;})[0];if(!r){alert('आधी गाव निवडा');return;}
+function csvVil(){return gpVil(csvVilRaw);}
+function csvVilRaw(){var r=S.vrows.filter(function(x){return x.id===S.vid;})[0];if(!r){alert('आधी गाव निवडा');return;}
   var j=r.j||{},n=j.n||{},m=j.m||{},y=S.vy||nowY(),ym=nowYM(),R2=[];
   R2.push(['ग्रामपंचायत',r.v]);R2.push(['तालुका',r.t]);R2.push(['जिल्हा',r.d]);R2.push(['राज्य',r.s]);R2.push(['गाव कोड',r.id]);R2.push(['वेबसाईट',safeUrl(j.web)]);R2.push([]);
   R2.push(['१. नोंदींची संख्या']);R2.push(['नमुना ८',n.n8||0]);R2.push(['नमुना ९',n.n9||0]);R2.push(['नमुना १०',n.n10||0]);R2.push(['नमुना १२',n.n12||0]);R2.push([]);
