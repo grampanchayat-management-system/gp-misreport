@@ -1,0 +1,53 @@
+// ═══ gp-registry-ccb70 → Firestore → Rules ═══
+// आधीच्या Rules मध्ये (claims, gps, demo_state सोबत) खालील भाग जोडा — शेवटच्या } च्या आधी.
+// (match /databases/{database}/documents { ... } च्या आत. function ओळी त्याच ब्लॉकमध्ये.)
+
+    function lu() { return get(/databases/$(database)/documents/lusers/$(request.auth.uid)).data; }
+    function hasU() { return request.auth != null && exists(/databases/$(database)/documents/lusers/$(request.auth.uid)); }
+    function isAdmin() { return hasU() && lu().lvl == 'admin'; }
+    function canSee(r) {
+      return hasU() && (
+        lu().lvl == 'admin'
+        || (lu().lvl == 'state'    && r.s == lu().s)
+        || (lu().lvl == 'district' && r.s == lu().s && r.d == lu().d)
+        || (lu().lvl == 'taluka'   && r.s == lu().s && r.d == lu().d && r.t == lu().t));
+    }
+
+    // ग्रामपंचायत सॉफ्टवेअर फक्त आकडेवारी लिहिते (claims/{गाव कोड} = GPAPP-ALL च्या batch युक्तीने, gps प्रमाणेच)
+    match /stats/{vcode} {
+      allow create, update: if vcode.matches('[0-9]{4,8}')
+        && request.resource.data.keys().hasOnly(['s','d','t','v','j','upd'])
+        && request.resource.data.j is string
+        && request.resource.data.j.size() < 200000
+        && getAfter(/databases/$(database)/documents/claims/$(vcode)).data.code == 'GPAPP-ALL';
+      allow get, list: if canSee(resource.data);   // तालुका/जिल्हा/राज्य वापरकर्ता फक्त आपल्या क्षेत्राचे
+      allow delete: if isAdmin();
+    }
+
+    // पोर्टल वापरकर्ते (फक्त अ‍ॅडमिन बनवतो; प्रत्येकाला स्वतःचे प्रोफाइल वाचता येते)
+    match /lusers/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list, create, update, delete: if isAdmin();
+    }
+
+    // वापरकर्त्यांचे पासवर्ड (फक्त अ‍ॅडमिनला दिसण्यासाठी नोंद) — फक्त अ‍ॅडमिन वाचू/लिहू शकतो
+    match /lpw/{uid} {
+      allow read, write: if isAdmin();
+    }
+
+    // बेरीज (rollup): जिल्हा/राज्य स्तरावर आधीच जमा केलेली बेरीज — २७,००० नोंदी रोज वाचाव्या लागू नयेत म्हणून.
+    // पोर्टल उघडताना (२४ तासांपेक्षा जुनी असेल तर) जिल्हा/राज्य वापरकर्त्याचे ब्राउझर ती तयार करून इथे लिहिते.
+    function canRoll(r) {
+      return hasU() && (
+        lu().lvl == 'admin'
+        || (lu().lvl == 'state'    && r.s == lu().s)
+        || (lu().lvl == 'district' && r.k == 'D' && r.s == lu().s && r.d == lu().d));
+    }
+    match /rollup/{id} {
+      allow get, list: if canRoll(resource.data);
+      allow create, update: if canRoll(request.resource.data)
+        && request.resource.data.keys().hasOnly(['k','s','d','upd','j'])
+        && request.resource.data.j is string
+        && request.resource.data.j.size() < 900000;
+      allow delete: if isAdmin();
+    }

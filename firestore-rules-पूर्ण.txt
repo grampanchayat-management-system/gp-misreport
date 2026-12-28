@@ -1,0 +1,86 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ═══ आधीचे (जुने) नियम — जसेच्या तसे ═══
+
+    // सर्व गावांसाठी एकच सामायिक कोड (GPAPP-ALL) — गावानुसार वेगळा कोड बनवण्याची गरज नाही; सॉफ्टवेअर तो आपोआप वापरते.
+    // हा कोड फक्त या Rules मध्ये असतो; ॲप/सॉफ्टवेअर Firestore मधून तो वाचू शकत नाही.
+    match /claims/{vcode} {
+      allow get, list: if false;
+      allow create, update: if vcode.matches('[0-9]{4,8}')
+        && request.resource.data.keys().hasOnly(['code'])
+        && request.resource.data.code == 'GPAPP-ALL';
+      allow delete: if false;
+    }
+
+    // सार्वजनिक गाव-नोंदणी: नागरिक ॲप फक्त एका गावाची नोंद वाचतो.
+    // नवे गाव आपोआप नोंदवले जाते; नोंद झालेल्या गावाचा Firebase Project/Key इतर कोणालाही बदलता येत नाही (फक्त वेबसाईट लिंक/वेळ बदलते).
+    match /gps/{vcode} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if vcode.matches('[0-9]{4,8}')
+        && !exists(/databases/$(database)/documents/gps/$(vcode))
+        && request.resource.data.keys().hasOnly(['s','d','t','v','p','k','w','upd'])
+        && request.resource.data.p is string
+        && request.resource.data.k is string
+        && getAfter(/databases/$(database)/documents/claims/$(vcode)).data.code == 'GPAPP-ALL';
+      allow update: if request.resource.data.keys().hasOnly(['s','d','t','v','p','k','w','upd'])
+        && request.resource.data.p == resource.data.p
+        && request.resource.data.k == resource.data.k
+        && getAfter(/databases/$(database)/documents/claims/$(vcode)).data.code == 'GPAPP-ALL';
+      allow delete: if false;
+    }
+
+    // ═══ नवीन — MIS पोर्टल (तालुका / जिल्हा / राज्य) ═══
+
+    function lu()    { return get(/databases/$(database)/documents/lusers/$(request.auth.uid)).data; }
+    function hasU()  { return request.auth != null && exists(/databases/$(database)/documents/lusers/$(request.auth.uid)); }
+    function isAdmin() { return hasU() && lu().lvl == 'admin'; }
+    function canSee(r) {
+      return hasU() && (
+        lu().lvl == 'admin'
+        || (lu().lvl == 'state'    && r.s == lu().s)
+        || (lu().lvl == 'district' && r.s == lu().s && r.d == lu().d)
+        || (lu().lvl == 'taluka'   && r.s == lu().s && r.d == lu().d && r.t == lu().t));
+    }
+    function canRoll(r) {
+      return hasU() && (
+        lu().lvl == 'admin'
+        || (lu().lvl == 'state'    && r.s == lu().s)
+        || (lu().lvl == 'district' && r.k == 'D' && r.s == lu().s && r.d == lu().d));
+    }
+
+    // ग्रामपंचायत सॉफ्टवेअर फक्त आकडेवारी लिहिते (claims प्रमाणेच GPAPP-ALL कोडच्या batch युक्तीने)
+    match /stats/{vcode} {
+      allow create, update: if vcode.matches('[0-9]{4,8}')
+        && request.resource.data.keys().hasOnly(['s','d','t','v','j','upd'])
+        && request.resource.data.j is string
+        && request.resource.data.j.size() < 200000
+        && getAfter(/databases/$(database)/documents/claims/$(vcode)).data.code == 'GPAPP-ALL';
+      allow get, list: if canSee(resource.data);   // फक्त आपल्या क्षेत्राचे
+      allow delete: if isAdmin();
+    }
+
+    // पोर्टल वापरकर्ते (फक्त अ‍ॅडमिन बनवतो; प्रत्येकाला स्वतःचे प्रोफाइल वाचता येते)
+    match /lusers/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list, create, update, delete: if isAdmin();
+    }
+
+    // वापरकर्त्यांचे पासवर्ड (फक्त अ‍ॅडमिनला दिसण्यासाठी नोंद) — फक्त अ‍ॅडमिन वाचू/लिहू शकतो
+    match /lpw/{uid} {
+      allow read, write: if isAdmin();
+    }
+
+    // बेरीज (rollup) — जिल्हा/राज्य स्तराची आधीच जमा केलेली बेरीज
+    match /rollup/{id} {
+      allow get, list: if canRoll(resource.data);
+      allow create, update: if canRoll(request.resource.data)
+        && request.resource.data.keys().hasOnly(['k','s','d','upd','j'])
+        && request.resource.data.j is string
+        && request.resource.data.j.size() < 900000;
+      allow delete: if isAdmin();
+    }
+  }
+}

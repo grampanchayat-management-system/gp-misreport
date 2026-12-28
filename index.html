@@ -121,14 +121,12 @@ function getRoll(k,s,d){return ensure().then(function(){return jf(FS+'/rollup/'+
 function putRoll(k,s,d,j){var f={k:{stringValue:k},s:{stringValue:s},d:{stringValue:d||''},upd:{stringValue:new Date().toISOString()},j:{stringValue:JSON.stringify(j)}};
   return ensure().then(function(){return jf(FS+'/rollup/'+encodeURIComponent(rid(k,s,d)),{method:'PATCH',headers:auth(),body:JSON.stringify({fields:f})});});}
 function fresh(r){return r&&r.upd&&Date.now()-Date.parse(r.upd)<STALE_H*3600*1000;}
-function buildDistrict(s,d){return qStats(s,d,'').then(function(L){var g={};L.forEach(function(u){(g[u.t||'—']=g[u.t||'—']||[]).push(u);});var T={};Object.keys(g).forEach(function(t){T[t]=sumUnits(g[t]);});var o={talukas:T};return putRoll('D',s,d,o).then(function(){return {upd:new Date().toISOString(),j:o};});});}
-function ensureDistrict(s,d,force){return getRoll('D',s,d).then(function(r){if(r&&fresh(r)&&!force&&Object.keys((r.j||{}).talukas||{}).length)return r;S.busy='जिल्हा "'+d+'" ची बेरीज तयार होत आहे…';render();return buildDistrict(s,d);});}
+/* डॅशबोर्ड नेहमी थेट stats नोंदींवरून: काहीही न निवडता सर्व ग्रामपंचायती लगेच दिसतात (साठवलेली जुनी बेरीज वापरत नाही) */
+function groupBy(L,k){var g={};L.forEach(function(u){var n=u[k]||'—';(g[n]=g[n]||[]).push(u);});return g;}
+function talukaSums(L){var g=groupBy(L,'t'),T={};Object.keys(g).forEach(function(t){T[t]=sumUnits(g[t]);});return T;}
+function ensureDistrict(s,d){return qStats(s,d,'').then(function(L){return {upd:new Date().toISOString(),j:{talukas:talukaSums(L)}};});}
+function ensureState(s){return qStats(s,'','').then(function(L){var g=groupBy(L,'d'),D={};Object.keys(g).forEach(function(d){D[d]=sumUnits(g[d]);});return {upd:new Date().toISOString(),j:{districts:D}};});}
 function distList(s){var o={};(KNOWN[s]||[]).forEach(function(x){o[x]=1;});return Object.keys(o);}
-function ensureState(s,force){return getRoll('S',s,'').then(function(r){if(r&&fresh(r)&&!force&&Object.keys((r.j||{}).districts||{}).length)return r;
-  var L=distList(s),i=0,D={};
-  function next(){if(i>=L.length)return Promise.resolve();var d=L[i++];S.busy='जिल्हे अद्ययावत होत आहेत… '+i+'/'+L.length;render();
-    return ensureDistrict(s,d,force).then(function(r2){var T=r2.j.talukas||{},u=sumUnits(Object.keys(T).map(function(t){return T[t];}));if(u.gp)D[d]=u;}).then(next);}
-  return next().then(function(){var o={districts:D};return putRoll('S',s,'',o).then(function(){return {upd:new Date().toISOString(),j:o};});});});}
 function mapUnits(M,key){return Object.keys(M||{}).sort(function(a,b){return a.localeCompare(b,'mr');}).map(function(n){var u=M[n];return {name:n,key:key,gp:u.gp,stale:u.stale,j:u.j};});}
 function loadScope(force){var m=S.me,s=m.lvl==='admin'||m.lvl==='state'?(m.lvl==='state'?m.s:(S.fs||'महाराष्ट्र')):m.s,d=(m.lvl==='district'||m.lvl==='taluka')?m.d:S.fd,t=m.lvl==='taluka'?m.t:S.ft;
   if(force)S.gcache={};
@@ -434,8 +432,50 @@ function afterLogin(r){S.tok=r.idToken;S.uid=r.localId;S.rt=r.refreshToken;S.exp
 function doLogin(){var u=$('lu').value,p=$('lp').value,e=$('le');e.textContent='⏳…';
   signIn(u,p).then(afterLogin).catch(function(x){var m=x.message||'';e.textContent=/OPERATION_NOT_ALLOWED|PASSWORD_LOGIN_IS_DISABLED/.test(m)?'Firebase मध्ये Email/Password लॉगिन सुरू नाही (Authentication → Sign-in method → Email/Password → Enable) ['+m+']':/INVALID|EMAIL_NOT_FOUND|PASSWORD/.test(m)?'युजरनेम किंवा पासवर्ड चुकीचा (युजरनेम = ईमेलमधील @ च्या आधीचा भाग; उदा. admin) ['+m+']':(m==='NO_PROFILE'||x.st===404)?'या वापरकर्त्याला अजून परवानगी दिलेली नाही (अ‍ॅडमिनशी संपर्क करा)':x.st===403?'प्रवेश नाही — Rules/परवानगी तपासा':'लॉगिन झाले नाही: '+m;S.tok=null;});}
 function logout(){S.tok=S.me=null;S.units=[];S.vrows=[];S.vkey='';S.vd=S.vt=S.vid='';S.gpl=null;S.gcache={};try{sessionStorage.removeItem('gpmis');}catch(e){}render();}
-function reload(force){S.err='';if(force&&S.level==='d'&&!confirm('सर्व जिल्ह्यांची बेरीज पुन्हा करायची? (वेळ व वाचन जास्त लागतात)'))return;loadScope(!!force);}
+function reload(force){S.err='';loadScope(!!force);}
 var _idle=Date.now();['click','keydown','touchstart'].forEach(function(e){document.addEventListener(e,function(){_idle=Date.now();});});
 setInterval(function(){if(S.me&&Date.now()-_idle>30*60*1000){logout();alert('सुरक्षेसाठी ३० मिनिटे निष्क्रिय राहिल्याने बाहेर पडलात — पुन्हा लॉगिन करा.');}},30000);
 (function init(){try{var x=JSON.parse(sessionStorage.getItem('gpmis')||'null');if(x&&x.rt){return jf('https://securetoken.googleapis.com/v1/token?key='+REG_K,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(x.rt)}).then(function(r){return afterLogin({idToken:r.id_token,localId:r.user_id,refreshToken:r.refresh_token,expiresIn:r.expires_in});}).catch(function(){logout();});}}catch(e){}render();})();
-</script></body></html>
+</script><script id="gp-dd-scroll">
+/* GP — सर्व सूचना-ड्रॉपडाऊन (input + datalist) स्क्रोल होणारे: पूर्ण सॉफ्टवेअरसाठी एकच सामायिक कोड */
+(function () {
+  if (window.__gpDD) return; window.__gpDD = 1;
+  var P = null, cur = null;
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function close() { if (P && P.parentNode) P.parentNode.removeChild(P); P = null; cur = null; }
+  function open(inp) {
+    var lid = inp.getAttribute('data-dlid'), dl = lid && document.getElementById(lid); if (!dl) return;
+    var q = (inp.value || '').trim().toLowerCase();
+    var all = Array.prototype.map.call(dl.querySelectorAll('option'), function (o) { return { v: o.value, l: o.label || o.textContent || '' }; });
+    var list = all.filter(function (o) { return o.v && (!q || o.v.toLowerCase().indexOf(q) >= 0 || o.l.toLowerCase().indexOf(q) >= 0); });
+    close(); if (!list.length) return; cur = inp;
+    var r = inp.getBoundingClientRect(), below = window.innerHeight - r.bottom, up = below < 170 && r.top > below;
+    var mh = Math.max(110, Math.min(280, (up ? r.top : below) - 12));
+    P = document.createElement('div');
+    P.className = 'gp-dd';
+    P.style.cssText = 'position:fixed;z-index:2147483000;background:#fff;color:#111;border:1.5px solid #8aa6d6;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.28);overflow-y:auto;overscroll-behavior:contain;font:13px/1.35 inherit;font-family:inherit;left:' + r.left + 'px;width:' + Math.max(r.width, 220) + 'px;max-height:' + mh + 'px;' + (up ? 'bottom:' + (window.innerHeight - r.top + 2) + 'px' : 'top:' + (r.bottom + 2) + 'px');
+    P.innerHTML = list.map(function (o) { return '<div data-ddv="' + esc(o.v) + '" style="padding:6px 10px;cursor:pointer;border-bottom:1px solid #eef1f7">' + esc(o.v) + (o.l && o.l !== o.v ? ' <small style="color:#667">' + esc(o.l) + '</small>' : '') + '</div>'; }).join('');
+    P.addEventListener('mousedown', function (e) {
+      e.preventDefault(); var t = e.target; while (t && t !== P && !(t.getAttribute && t.getAttribute('data-ddv') != null)) t = t.parentNode;
+      if (!t || t === P) return; inp.value = t.getAttribute('data-ddv'); close();
+      try { inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); } catch (x) {}
+    });
+    P.addEventListener('mouseover', function (e) { var t = e.target; if (t.getAttribute && t.getAttribute('data-ddv') != null) { Array.prototype.forEach.call(P.children, function (c) { c.style.background = ''; }); t.style.background = '#e6efff'; } });
+    document.body.appendChild(P);
+  }
+  function prep(t) {
+    if (!t || !t.getAttribute || t.tagName !== 'INPUT') return false;
+    var l = t.getAttribute('list'); if (l) { t.setAttribute('data-dlid', l); t.removeAttribute('list'); }
+    return !!t.getAttribute('data-dlid');
+  }
+  document.addEventListener('focusin', function (e) { if (prep(e.target)) open(e.target); }, true);
+  document.addEventListener('click', function (e) { if (prep(e.target) && cur !== e.target) open(e.target); }, true);
+  document.addEventListener('input', function (e) { if (e.target && e.target.getAttribute && e.target.getAttribute('data-dlid') && e.isTrusted) open(e.target); }, true);
+  document.addEventListener('focusout', function (e) { if (e.target && e.target.getAttribute && e.target.getAttribute('data-dlid')) setTimeout(function () { if (document.activeElement !== e.target) close(); }, 130); }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' || e.key === 'Tab') close(); }, true);
+  window.addEventListener('scroll', function (e) { if (P && !(e.target && e.target === P)) close(); }, true);
+  window.addEventListener('resize', close);
+})();
+
+</script>
+</body></html>
